@@ -4,8 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -172,57 +170,51 @@ export function ChatScreen({
         </View>
       </View>
 
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.keyboardAvoidingView}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 200 : 0}
-      >
-        <FlatList
-          ref={flatListRef}
-          style={{ flex: 1 }}
-          data={messages}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={styles.chatMessages}
-          renderItem={renderItem}
-          keyExtractor={item => item.id}
-          ListFooterComponent={renderFooter}
+      <FlatList
+        ref={flatListRef}
+        style={{ flex: 1 }}
+        data={messages}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.chatMessages}
+        renderItem={renderItem}
+        keyExtractor={item => item.id}
+        ListFooterComponent={renderFooter}
+      />
+
+      <View style={styles.chatComposer}>
+        <Input
+          value={draft}
+          onChangeText={onDraftChange}
+          placeholder="Message Mouh AI..."
+          multiline
+          style={styles.chatInput}
         />
-
-        <View style={styles.chatComposer}>
-          <Input
-            value={draft}
-            onChangeText={onDraftChange}
-            placeholder="Message Mouh AI..."
-            multiline
-            style={styles.chatInput}
+        <Pressable
+          testID="chat-send"
+          accessibilityRole="button"
+          accessibilityLabel="Send message"
+          accessibilityState={{ disabled: !canSend, busy: isSending }}
+          disabled={!canSend}
+          onPress={onSendMessage}
+          style={({ pressed }) => [
+            styles.sendButton,
+            !canSend && styles.sendDisabled,
+            pressed && canSend && styles.sendPressed,
+          ]}>
+          <LinearGradient
+            colors={['#7C3AED', '#A855F7', '#D946EF']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={StyleSheet.absoluteFill}
           />
-          <Pressable
-            testID="chat-send"
-            accessibilityRole="button"
-            accessibilityLabel="Send message"
-            accessibilityState={{ disabled: !canSend, busy: isSending }}
-            disabled={!canSend}
-            onPress={onSendMessage}
-            style={({ pressed }) => [
-              styles.sendButton,
-              !canSend && styles.sendDisabled,
-              pressed && canSend && styles.sendPressed,
-            ]}>
-            <LinearGradient
-              colors={['#7C3AED', '#A855F7', '#D946EF']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={StyleSheet.absoluteFill}
-            />
-            <Ionicons name="arrow-up" size={20} color={MouhTheme.text} />
-          </Pressable>
-        </View>
+          <Ionicons name="arrow-up" size={20} color={MouhTheme.text} />
+        </Pressable>
+      </View>
 
-        <Text style={styles.disclaimer}>
-          Mouh AI can make mistakes. Double-check important details.
-        </Text>
-      </KeyboardAvoidingView>
+      <Text style={styles.disclaimer}>
+        Mouh AI can make mistakes. Double-check important details.
+      </Text>
     </View>
   );
 }
@@ -282,7 +274,6 @@ const styles = StyleSheet.create({
     marginTop: 6,
     lineHeight: 19,
   },
-  keyboardAvoidingView: { flex: 1 },
   chatMessages: { paddingHorizontal: 20, paddingBottom: 110, gap: 12 },
   footerSpacer: { paddingBottom: 20 },
   bubble: {
