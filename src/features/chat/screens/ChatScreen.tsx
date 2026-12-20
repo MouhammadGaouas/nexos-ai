@@ -14,10 +14,12 @@ import { MouhFonts, MouhTheme } from '@/constants/mouh-theme';
 import { type ChatMessage } from '@/types';
 import { Input } from '@/components/ui/Input';
 import { MarkdownMessage } from '@/features/chat/components/MarkdownMessage';
+import { DEFAULT_OPENROUTER_MODEL } from '@/services/ai/aiClient';
 
 type ChatScreenProps = {
   messages: ChatMessage[];
   draft: string;
+  selectedModel: string;
   isSending: boolean;
   error?: string | null;
   onStartNewChat: () => void;
@@ -28,6 +30,7 @@ type ChatScreenProps = {
 export function ChatScreen({
   messages,
   draft,
+  selectedModel,
   isSending,
   error,
   onStartNewChat,
@@ -36,6 +39,8 @@ export function ChatScreen({
 }: ChatScreenProps) {
   const flatListRef = useRef<FlatList>(null);
   const canSend = draft.trim().length > 0 && !isSending;
+  const modelLabel =
+    selectedModel === DEFAULT_OPENROUTER_MODEL ? 'Auto (Free router)' : selectedModel;
 
   useEffect(() => {
     flatListRef.current?.scrollToEnd({ animated: true });
@@ -127,34 +132,39 @@ export function ChatScreen({
         ListFooterComponent={renderFooter}
       />
 
-      <View style={styles.chatComposer}>
-        <Input
-          value={draft}
-          onChangeText={onDraftChange}
-          placeholder="Message Mouh AI..."
-          multiline
-          style={styles.chatInput}
-        />
-        <Pressable
-          testID="chat-send"
-          accessibilityRole="button"
-          accessibilityLabel="Send message"
-          accessibilityState={{ disabled: !canSend, busy: isSending }}
-          disabled={!canSend}
-          onPress={onSendMessage}
-          style={({ pressed }) => [
-            styles.sendButton,
-            !canSend && styles.sendDisabled,
-            pressed && canSend && styles.sendPressed,
-          ]}>
-          <LinearGradient
-            colors={['#7C3AED', '#A855F7', '#D946EF']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={StyleSheet.absoluteFill}
+      <View style={styles.composerArea}>
+        <Text style={styles.modelLabel} numberOfLines={1}>
+          Model · {modelLabel}
+        </Text>
+        <View style={styles.chatComposer}>
+          <Input
+            value={draft}
+            onChangeText={onDraftChange}
+            placeholder="Message Mouh AI..."
+            multiline
+            style={styles.chatInput}
           />
-          <Ionicons name="arrow-up" size={20} color={MouhTheme.text} />
-        </Pressable>
+          <Pressable
+            testID="chat-send"
+            accessibilityRole="button"
+            accessibilityLabel="Send message"
+            accessibilityState={{ disabled: !canSend, busy: isSending }}
+            disabled={!canSend}
+            onPress={onSendMessage}
+            style={({ pressed }) => [
+              styles.sendButton,
+              !canSend && styles.sendDisabled,
+              pressed && canSend && styles.sendPressed,
+            ]}>
+            <LinearGradient
+              colors={['#7C3AED', '#A855F7', '#D946EF']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={StyleSheet.absoluteFill}
+            />
+            <Ionicons name="arrow-up" size={20} color={MouhTheme.text} />
+          </Pressable>
+        </View>
       </View>
 
       <Text style={styles.disclaimer}>
@@ -290,16 +300,26 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
   },
+  composerArea: {
+    borderTopWidth: 1,
+    borderTopColor: MouhTheme.line,
+    backgroundColor: 'rgba(10, 5, 18, 0.55)',
+  },
+  modelLabel: {
+    color: MouhTheme.mutedDim,
+    fontFamily: MouhFonts.medium,
+    fontSize: 10,
+    paddingHorizontal: 20,
+    paddingTop: 7,
+    paddingBottom: 1,
+  },
   chatComposer: {
     flexDirection: 'row',
     alignItems: 'flex-end',
     gap: 10,
     paddingHorizontal: 16,
-    paddingTop: 10,
+    paddingTop: 7,
     paddingBottom: 8,
-    borderTopWidth: 1,
-    borderTopColor: MouhTheme.line,
-    backgroundColor: 'rgba(10, 5, 18, 0.55)',
   },
   chatInput: {
     flex: 1,

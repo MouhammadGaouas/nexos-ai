@@ -21,7 +21,13 @@ import { ChatScreen } from '@/features/chat/screens/ChatScreen';
 import { SettingsScreen } from '@/features/settings/screens/SettingsScreen';
 import { storage } from '@/services/storage/asyncStorage';
 import { apiKeyStorage } from '@/services/storage/apiKeyStorage';
-import { isValidOpenRouterKey, normalizeApiKey, sendChat } from '@/services/ai/aiClient';
+import { modelStorage } from '@/services/storage/modelStorage';
+import {
+  DEFAULT_OPENROUTER_MODEL,
+  isValidOpenRouterKey,
+  normalizeApiKey,
+  sendChat,
+} from '@/services/ai/aiClient';
 import { STORAGE_KEY } from '@/utils/uid';
 import { type StorageData, type ChatMessage, type TabName } from '@/types';
 import { useTasks } from '@/features/tasks/hooks/use-tasks';
@@ -77,6 +83,7 @@ function AppShell() {
   const [messages, setMessages] = useState<ChatMessage[]>(DEFAULTS.messages);
   const [draft, setDraft] = useState('');
   const [apiKey, setApiKey] = useState<string | null>(null);
+  const [selectedModel, setSelectedModel] = useState(DEFAULT_OPENROUTER_MODEL);
   const [isSending, setIsSending] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
   const [taskDraft, setTaskDraft] = useState('');
@@ -105,7 +112,11 @@ function AppShell() {
         /* Start with safe defaults if local data is unavailable. */
       }
       const storedKey = await apiKeyStorage.get();
-      if (storedKey) setApiKey(storedKey);
+      if (storedKey) {
+        setApiKey(storedKey);
+        const storedModel = await modelStorage.get();
+        if (storedModel) setSelectedModel(storedModel);
+      }
       setLoaded(true);
     })();
   }, []);
@@ -129,8 +140,15 @@ function AppShell() {
 
   const removeApiKey = useCallback(async () => {
     await apiKeyStorage.remove();
+    await modelStorage.remove();
     setApiKey(null);
+    setSelectedModel(DEFAULT_OPENROUTER_MODEL);
     setChatError(null);
+  }, []);
+
+  const selectModel = useCallback((modelId: string) => {
+    setSelectedModel(modelId);
+    modelStorage.set(modelId).catch(() => {});
   }, []);
 
   const sendMessage = useCallback(async () => {
@@ -154,6 +172,7 @@ function AppShell() {
         apiKey,
         messages: history,
         context: { tasks, goals, memories },
+        model: selectedModel,
       });
       setMessages(prev => [...prev, { id: uid(), role: 'assistant', text: reply }]);
     } catch (error) {
@@ -163,7 +182,7 @@ function AppShell() {
     } finally {
       setIsSending(false);
     }
-  }, [apiKey, draft, goals, isSending, memories, messages, tasks]);
+  }, [apiKey, draft, goals, isSending, memories, messages, selectedModel, tasks]);
 
   const startNewChat = useCallback(() => {
     if (isSending) return;
@@ -222,6 +241,7 @@ function AppShell() {
           <ChatScreen
             messages={messages}
             draft={draft}
+            selectedModel={selectedModel}
             isSending={isSending}
             error={chatError}
             onStartNewChat={startNewChat}
@@ -232,8 +252,10 @@ function AppShell() {
         {tab === 'Settings' && (
           <SettingsScreen
             apiKey={apiKey}
+            selectedModel={selectedModel}
             onSaveApiKey={saveApiKey}
             onRemoveApiKey={removeApiKey}
+            onSelectModel={selectModel}
           />
         )}
       </View>

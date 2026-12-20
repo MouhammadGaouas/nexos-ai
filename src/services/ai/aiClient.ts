@@ -23,7 +23,15 @@ type SendChatOptions = {
   apiKey: string;
   messages: ChatMessage[];
   context: AiContext;
+  model?: string;
 };
+
+const MODEL_ID_PATTERN = /^[A-Za-z0-9._:/@+-]{1,200}$/;
+
+export function normalizeModelId(raw?: string | null): string {
+  const trimmed = raw?.trim() ?? '';
+  return trimmed && MODEL_ID_PATTERN.test(trimmed) ? trimmed : DEFAULT_OPENROUTER_MODEL;
+}
 
 export function normalizeApiKey(raw: string): string {
   return raw.trim();
@@ -155,10 +163,15 @@ function redactKey(text: string, apiKey: string): string {
   return text.split(apiKey).join('[redacted]');
 }
 
-export async function sendChat({ apiKey, messages, context }: SendChatOptions): Promise<string> {
+export async function sendChat({
+  apiKey,
+  messages,
+  context,
+  model,
+}: SendChatOptions): Promise<string> {
   const key = normalizeApiKey(apiKey);
   if (!key) {
-    throw new Error('Add your OpenRouter API key to start chatting.');
+    throw new Error('Add your OpenRouter API key in Settings to start chatting.');
   }
   if (!isValidOpenRouterKey(key)) {
     throw new Error('Your OpenRouter API key looks invalid. It should start with "sk-or-v1-".');
@@ -170,7 +183,7 @@ export async function sendChat({ apiKey, messages, context }: SendChatOptions): 
   }
 
   const payload = {
-    model: DEFAULT_OPENROUTER_MODEL,
+    model: normalizeModelId(model),
     messages: [{ role: 'system' as const, content: buildSystemPrompt(context) }, ...history],
     temperature: 0.7,
     max_tokens: 700,
@@ -197,7 +210,7 @@ export async function sendChat({ apiKey, messages, context }: SendChatOptions): 
 
     if (!response.ok) {
       if (response.status === 401 || response.status === 403) {
-        throw new Error('Your OpenRouter API key is invalid or revoked. Update it above the message box.');
+        throw new Error('Your OpenRouter API key is invalid or revoked. Update it in Settings.');
       }
       if (response.status === 402) {
         throw new Error(

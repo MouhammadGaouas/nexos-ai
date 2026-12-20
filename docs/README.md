@@ -86,7 +86,7 @@ src/
 │   │       └── use-memory.ts
 │   ├── settings/
 │   │   └── screens/
-│   │       └── SettingsScreen.tsx   # API key connection management
+│   │       └── SettingsScreen.tsx   # API key + free model selector
 ├── constants/
 │   ├── theme.ts                  # Expo starter theme
 │   └── mouh-theme.ts             # Mouh AI color palette
@@ -96,10 +96,12 @@ src/
 │   └── use-theme.ts
 ├── services/
 │   ├── ai/
-│   │   └── aiClient.ts             # Direct OpenRouter client + prompt builder
+│   │   ├── aiClient.ts             # Direct OpenRouter client + prompt builder
+│   │   └── models.ts               # Live free-model catalog fetch/filter
 │   └── storage/
 │       ├── apiKeyStorage.ts         # SecureStore wrapper (native)
 │       ├── apiKeyStorage.web.ts     # AsyncStorage fallback (web)
+│       ├── modelStorage.ts          # Selected chat model persistence
 │       └── asyncStorage.ts         # AsyncStorage persistence service
 ├── types/
 │   └── index.ts                    # Shared TypeScript types
@@ -122,7 +124,7 @@ The Mouh AI app uses inline tab navigation (not file-based routes):
 | Goals | `src/features/goals/screens/GoalsScreen.tsx` | Goal progress tracking |
 | Memory | `src/features/memory/screens/MemoryScreen.tsx` | Personal memory storage |
 | Chat | `src/features/chat/screens/ChatScreen.tsx` | AI companion chat + New chat reset |
-| Settings | `src/features/settings/screens/SettingsScreen.tsx` | OpenRouter API key management |
+| Settings | `src/features/settings/screens/SettingsScreen.tsx` | OpenRouter API key management + free model selector |
 
 Expo Router starter routes (`src/app/`):
 
@@ -161,6 +163,8 @@ How it works:
 - The key is stored on the device with `expo-secure-store` (Android Keystore / iOS Keychain) on native and `AsyncStorage` on web.
 - Requests go only to `https://openrouter.ai/api/v1/chat/completions` with the key in the `Authorization` header.
 - The default model is `openrouter/free`, OpenRouter's router that automatically picks an available free model for each request. Free models have rate limits (typically 20 requests/min and 50 requests/day without credits; 1,000/day after a one-time credit purchase).
+- After saving a key, Settings shows a **Chat model** selector. It loads OpenRouter's live model list (`/api/v1/models`), keeps only models with $0 prompt and completion pricing, and offers **Auto (Free router)** plus each free model in a searchable modal. The default is Auto.
+- The selected model is saved on device; Chat shows its name above the composer. Removing the API key resets the selection to Auto and clears the saved model.
 - The chat sends the last 20 messages plus saved tasks, goals, and memories as context.
 - Tap **New chat** in the Chat header to clear the conversation back to the welcome message without confirmation; unsent draft text is cleared, while the saved API key, tasks, goals, and memories remain. The button is disabled while a reply is being generated.
 - Replies render GitHub-flavored markdown with selectable text and tappable links; fenced code blocks are syntax-highlighted (highlight.js, common languages registered) with a language label, horizontal scroll, and a Copy button. The system prompt asks the model to use clean Markdown and fenced code blocks.
@@ -177,6 +181,7 @@ How it works:
 | `OpenRouter rate-limited the request` | Wait a moment and resend the message. |
 | Key missing after reinstalling on Android / clearing browser data | Paste the key again; SecureStore data is cleared on Android uninstall. |
 | `Enter a valid OpenRouter key` | Keys start with `sk-or-v1-` — copy the full key without extra spaces. |
+| `Couldn't load free models` or empty model list | Check the internet connection and tap **Retry** in the model picker. **Auto (Free router)** always remains available. |
 
 AI tool actions (editing app data) are not enabled in this version.
 
