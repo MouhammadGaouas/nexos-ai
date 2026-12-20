@@ -22,7 +22,7 @@ export type ChatMessage = {
   text: string;
 };
 
-export type TabName = 'Home' | 'Chat' | 'Tasks' | 'Goals' | 'Memory';
+export type TabName = 'Home' | 'Chat' | 'Tasks' | 'Goals' | 'Memory' | 'Settings';
 
 export type StorageData = {
   tasks: Task[];

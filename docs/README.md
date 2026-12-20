@@ -84,6 +84,9 @@ src/
 │   │   │   └── MemoryScreen.tsx
 │   │   └── hooks/
 │   │       └── use-memory.ts
+│   ├── settings/
+│   │   └── screens/
+│   │       └── SettingsScreen.tsx   # API key connection management
 ├── constants/
 │   ├── theme.ts                  # Expo starter theme
 │   └── mouh-theme.ts             # Mouh AI color palette
@@ -118,7 +121,8 @@ The Mouh AI app uses inline tab navigation (not file-based routes):
 | Tasks | `src/features/tasks/screens/TasksScreen.tsx` | Task creation, toggle, deletion |
 | Goals | `src/features/goals/screens/GoalsScreen.tsx` | Goal progress tracking |
 | Memory | `src/features/memory/screens/MemoryScreen.tsx` | Personal memory storage |
-| Chat | `src/features/chat/screens/ChatScreen.tsx` | AI companion chat (bring your own OpenRouter key) + New chat reset |
+| Chat | `src/features/chat/screens/ChatScreen.tsx` | AI companion chat + New chat reset |
+| Settings | `src/features/settings/screens/SettingsScreen.tsx` | OpenRouter API key management |
 
 Expo Router starter routes (`src/app/`):
 
@@ -146,11 +150,11 @@ npx expo start --web
 
 ## AI chat setup (bring your own OpenRouter key)
 
-The Chat tab calls the [OpenRouter](https://openrouter.ai) API directly from the app using an API key the user pastes into the chat screen. No backend server, deployment, or build-time env var is required.
+The Chat tab calls the [OpenRouter](https://openrouter.ai) API directly from the app using an API key the user pastes into the Settings tab. No backend server, deployment, or build-time env var is required.
 
 1. Create an OpenRouter API key at https://openrouter.ai/keys (set a credit limit on the key).
-2. Open the Chat tab, paste the key into the **Connect OpenRouter** panel, and tap **Save key**.
-3. Send a message.
+2. Open the Settings tab, paste the key into the **Connect OpenRouter** panel, and tap **Save key**.
+3. Return to Chat and send a message.
 
 How it works:
 
@@ -160,14 +164,14 @@ How it works:
 - The chat sends the last 20 messages plus saved tasks, goals, and memories as context.
 - Tap **New chat** in the Chat header to clear the conversation back to the welcome message without confirmation; unsent draft text is cleared, while the saved API key, tasks, goals, and memories remain. The button is disabled while a reply is being generated.
 - Replies render GitHub-flavored markdown with selectable text and tappable links; fenced code blocks are syntax-highlighted (highlight.js, common languages registered) with a language label, horizontal scroll, and a Copy button. The system prompt asks the model to use clean Markdown and fenced code blocks.
-- Each user pays for their own OpenRouter usage. Use **Change** / **Remove** in the status row above the composer to replace or delete the key.
+- Each user pays for their own OpenRouter usage. Use **Change** / **Remove** in the Settings tab to replace or delete the key.
 - No API key is bundled in the app. Expo Go includes `expo-secure-store`, so no development build is needed for key storage.
 
 ### Troubleshooting
 
 | Symptom | Fix |
 |---------|-----|
-| `Your OpenRouter API key is invalid or revoked` | Check the key at https://openrouter.ai/keys and update it with **Change**. |
+| `Your OpenRouter API key is invalid or revoked` | Check the key at https://openrouter.ai/keys and update it in **Settings**. |
 | `Your OpenRouter account is out of credits` | Add credits to OpenRouter or paste a key with available credits. |
 | `Can't reach OpenRouter` | Check the device's internet connection and try again. |
 | `OpenRouter rate-limited the request` | Wait a moment and resend the message. |

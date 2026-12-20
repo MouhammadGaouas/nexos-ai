@@ -5,8 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ComponentProps } from 'react';
 
 import { MouhFonts, MouhTheme } from '@/constants/mouh-theme';
+import { type TabName } from '@/types';
 
-type TabName = 'Home' | 'Chat' | 'Tasks' | 'Goals' | 'Memory';
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
 type TabItem = {
@@ -22,6 +22,7 @@ const TABS: TabItem[] = [
   { name: 'Tasks', label: 'Tasks', icon: 'checkmark-circle-outline', activeIcon: 'checkmark-circle' },
   { name: 'Goals', label: 'Goals', icon: 'flag-outline', activeIcon: 'flag' },
   { name: 'Memory', label: 'Memory', icon: 'sparkles-outline', activeIcon: 'sparkles' },
+  { name: 'Settings', label: 'Settings', icon: 'settings-outline', activeIcon: 'settings' },
 ];
 
 type TabBarProps = {
@@ -105,12 +106,12 @@ const styles = StyleSheet.create({
   },
   tabItem: {
     flex: 1,
-    flexDirection: 'row',
+    flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
-    paddingVertical: 10,
-    paddingHorizontal: 4,
+    gap: 3,
+    paddingVertical: 7,
+    paddingHorizontal: 2,
     borderRadius: 18,
     borderWidth: 1,
     borderColor: 'transparent',
@@ -126,8 +127,8 @@ const styles = StyleSheet.create({
   tabText: {
     color: MouhTheme.mutedDim,
     fontFamily: MouhFonts.semibold,
-    fontSize: 9.5,
-    letterSpacing: 0.1,
+    fontSize: 9,
+    letterSpacing: 0,
   },
   tabTextActive: {
     color: MouhTheme.text,

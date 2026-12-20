@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -13,62 +13,33 @@ import {
 import { MouhFonts, MouhTheme } from '@/constants/mouh-theme';
 import { type ChatMessage } from '@/types';
 import { Input } from '@/components/ui/Input';
-import { ApiKeyPanel } from '@/features/chat/components/ApiKeyPanel';
 import { MarkdownMessage } from '@/features/chat/components/MarkdownMessage';
-import { maskApiKey } from '@/services/ai/aiClient';
-import { confirmDestructive } from '@/utils/confirm';
 
 type ChatScreenProps = {
-  apiKey: string | null;
   messages: ChatMessage[];
   draft: string;
   isSending: boolean;
   error?: string | null;
-  onSaveApiKey: (key: string) => Promise<void>;
-  onRemoveApiKey: () => Promise<void>;
   onStartNewChat: () => void;
   onDraftChange: (text: string) => void;
   onSendMessage: () => void;
 };
 
 export function ChatScreen({
-  apiKey,
   messages,
   draft,
   isSending,
   error,
-  onSaveApiKey,
-  onRemoveApiKey,
   onStartNewChat,
   onDraftChange,
   onSendMessage,
 }: ChatScreenProps) {
   const flatListRef = useRef<FlatList>(null);
-  const [editingKey, setEditingKey] = useState(false);
   const canSend = draft.trim().length > 0 && !isSending;
 
   useEffect(() => {
     flatListRef.current?.scrollToEnd({ animated: true });
   }, [messages]);
-
-  const handleSaveKey = async (key: string) => {
-    await onSaveApiKey(key);
-    setEditingKey(false);
-  };
-
-  const handleRemoveKey = () => {
-    confirmDestructive(
-      {
-        title: 'Remove API key?',
-        message: 'You will need to add a key again before chatting with Mouh AI.',
-        confirmLabel: 'Remove',
-      },
-      () => {
-        setEditingKey(false);
-        onRemoveApiKey().catch(() => {});
-      }
-    );
-  };
 
   const renderItem = ({ item }: { item: ChatMessage }) => {
     const isUser = item.role === 'user';
@@ -114,32 +85,6 @@ export function ChatScreen({
           <Text style={styles.errorText}>{error}</Text>
         </View>
       ) : null}
-      {editingKey ? (
-        <ApiKeyPanel onSave={handleSaveKey} onCancel={() => setEditingKey(false)} />
-      ) : (
-        <View testID="api-key-status" style={styles.keyStatusRow}>
-          <Ionicons name="key-outline" size={13} color={MouhTheme.green} />
-          <Text style={styles.keyStatusText} numberOfLines={1}>
-            OpenRouter · {maskApiKey(apiKey ?? '')}
-          </Text>
-          <Pressable
-            testID="api-key-change"
-            accessibilityRole="button"
-            accessibilityLabel="Change API key"
-            onPress={() => setEditingKey(true)}
-            style={({ pressed }) => [styles.keyAction, pressed && styles.pressed]}>
-            <Text style={styles.keyActionText}>Change</Text>
-          </Pressable>
-          <Pressable
-            testID="api-key-remove"
-            accessibilityRole="button"
-            accessibilityLabel="Remove API key"
-            onPress={handleRemoveKey}
-            style={({ pressed }) => [styles.keyRemoveButton, pressed && styles.pressed]}>
-            <Ionicons name="trash-outline" size={14} color={MouhTheme.muted} />
-          </Pressable>
-        </View>
-      )}
     </View>
   );
 
@@ -172,7 +117,7 @@ export function ChatScreen({
 
       <FlatList
         ref={flatListRef}
-        style={{ flex: 1 }}
+        style={styles.messages}
         data={messages}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -274,6 +219,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
     lineHeight: 19,
   },
+  messages: { flex: 1 },
   chatMessages: { paddingHorizontal: 20, paddingBottom: 110, gap: 12 },
   footerSpacer: { paddingBottom: 20 },
   bubble: {
@@ -343,45 +289,6 @@ const styles = StyleSheet.create({
     fontFamily: MouhFonts.medium,
     fontSize: 12,
     lineHeight: 17,
-  },
-  keyStatusRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    marginHorizontal: 16,
-    marginBottom: 8,
-    paddingLeft: 12,
-    paddingRight: 6,
-    paddingVertical: 6,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: MouhTheme.line,
-    backgroundColor: 'rgba(255, 255, 255, 0.04)',
-  },
-  keyStatusText: {
-    flex: 1,
-    color: MouhTheme.muted,
-    fontFamily: MouhFonts.medium,
-    fontSize: 11.5,
-  },
-  keyAction: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  keyActionText: {
-    color: MouhTheme.violetSoft,
-    fontFamily: MouhFonts.semibold,
-    fontSize: 11.5,
-  },
-  keyRemoveButton: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pressed: {
-    opacity: 0.75,
   },
   chatComposer: {
     flexDirection: 'row',

@@ -18,6 +18,7 @@ import { TasksScreen } from '@/features/tasks/screens/TasksScreen';
 import { GoalsScreen } from '@/features/goals/screens/GoalsScreen';
 import { MemoryScreen } from '@/features/memory/screens/MemoryScreen';
 import { ChatScreen } from '@/features/chat/screens/ChatScreen';
+import { SettingsScreen } from '@/features/settings/screens/SettingsScreen';
 import { storage } from '@/services/storage/asyncStorage';
 import { apiKeyStorage } from '@/services/storage/apiKeyStorage';
 import { isValidOpenRouterKey, normalizeApiKey, sendChat } from '@/services/ai/aiClient';
@@ -136,7 +137,7 @@ function AppShell() {
     const text = draft.trim();
     if (!text || isSending) return;
     if (!apiKey) {
-      setChatError('Add your OpenRouter API key to start chatting.');
+      setChatError('Add your OpenRouter API key in Settings to start chatting.');
       return;
     }
 
@@ -219,16 +220,20 @@ function AppShell() {
         )}
         {tab === 'Chat' && (
           <ChatScreen
-            apiKey={apiKey}
             messages={messages}
             draft={draft}
             isSending={isSending}
             error={chatError}
-            onSaveApiKey={saveApiKey}
-            onRemoveApiKey={removeApiKey}
             onStartNewChat={startNewChat}
             onDraftChange={setDraft}
             onSendMessage={sendMessage}
+          />
+        )}
+        {tab === 'Settings' && (
+          <SettingsScreen
+            apiKey={apiKey}
+            onSaveApiKey={saveApiKey}
+            onRemoveApiKey={removeApiKey}
           />
         )}
       </View>
