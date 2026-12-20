@@ -1,14 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
-  type ScrollViewInstance,
 } from 'react-native';
 
 import { MouhFonts, MouhTheme } from '@/constants/mouh-theme';
@@ -44,9 +45,13 @@ export function ChatScreen({
   onDraftChange,
   onSendMessage,
 }: ChatScreenProps) {
-  const scrollRef = useRef<ScrollViewInstance>(null);
+  const flatListRef = useRef<FlatList>(null);
   const [editingKey, setEditingKey] = useState(false);
   const canSend = draft.trim().length > 0 && !isSending;
+
+  useEffect(() => {
+    flatListRef.current?.scrollToEnd({ animated: true });
+  }, [messages]);
 
   const handleSaveKey = async (key: string) => {
     await onSaveApiKey(key);
@@ -66,6 +71,79 @@ export function ChatScreen({
       }
     );
   };
+
+  const renderItem = ({ item }: { item: ChatMessage }) => {
+    const isUser = item.role === 'user';
+    return (
+      <View
+        key={item.id}
+        style={[styles.bubble, isUser ? styles.userBubble : styles.aiBubble]}>
+        {isUser && (
+          <LinearGradient
+            colors={['#7C3AED', '#9333EA', '#A855F7']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={StyleSheet.absoluteFill}
+          />
+        )}
+        <Text style={[styles.bubbleRole, isUser && styles.userRole]}>
+          {isUser ? 'YOU' : 'MOUH AI'}
+        </Text>
+        <MarkdownMessage text={item.text} />
+      </View>
+    );
+  };
+
+  const renderFooter = () => (
+    <View style={styles.footerSpacer}>
+      {isSending && (
+        <View testID="chat-typing" style={[styles.bubble, styles.aiBubble]}>
+          <Text style={styles.bubbleRole}>MOUH AI</Text>
+          <View style={styles.typingRow}>
+            <ActivityIndicator size="small" color={MouhTheme.violetSoft} />
+            <Text style={styles.typingText}>Mouh AI is thinking…</Text>
+          </View>
+        </View>
+      )}
+      {error ? (
+        <View testID="chat-error" accessibilityRole="alert" style={styles.errorBanner}>
+          <Ionicons
+            name="alert-circle-outline"
+            size={16}
+            color="#FCA5A5"
+            style={styles.errorIcon}
+          />
+          <Text style={styles.errorText}>{error}</Text>
+        </View>
+      ) : null}
+      {editingKey ? (
+        <ApiKeyPanel onSave={handleSaveKey} onCancel={() => setEditingKey(false)} />
+      ) : (
+        <View testID="api-key-status" style={styles.keyStatusRow}>
+          <Ionicons name="key-outline" size={13} color={MouhTheme.green} />
+          <Text style={styles.keyStatusText} numberOfLines={1}>
+            OpenRouter · {maskApiKey(apiKey ?? '')}
+          </Text>
+          <Pressable
+            testID="api-key-change"
+            accessibilityRole="button"
+            accessibilityLabel="Change API key"
+            onPress={() => setEditingKey(true)}
+            style={({ pressed }) => [styles.keyAction, pressed && styles.pressed]}>
+            <Text style={styles.keyActionText}>Change</Text>
+          </Pressable>
+          <Pressable
+            testID="api-key-remove"
+            accessibilityRole="button"
+            accessibilityLabel="Remove API key"
+            onPress={handleRemoveKey}
+            style={({ pressed }) => [styles.keyRemoveButton, pressed && styles.pressed]}>
+            <Ionicons name="trash-outline" size={14} color={MouhTheme.muted} />
+          </Pressable>
+        </View>
+      )}
+    </View>
+  );
 
   return (
     <View style={styles.container}>
@@ -94,131 +172,56 @@ export function ChatScreen({
         </View>
       </View>
 
-      {apiKey ? (
-        <>
-          <ScrollView
-            ref={scrollRef}
-            style={styles.scrollView}
-            contentContainerStyle={styles.chatMessages}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}>
-            {messages.map(message => {
-              const isUser = message.role === 'user';
-              return (
-                <View
-                  key={message.id}
-                  style={[styles.bubble, isUser ? styles.userBubble : styles.aiBubble]}>
-                  {isUser && (
-                    <LinearGradient
-                      colors={['#7C3AED', '#9333EA', '#A855F7']}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 1 }}
-                      style={StyleSheet.absoluteFill}
-                    />
-                  )}
-                  <Text style={[styles.bubbleRole, isUser && styles.userRole]}>
-                    {isUser ? 'YOU' : 'MOUH AI'}
-                  </Text>
-                  <MarkdownMessage text={message.text} />
-                </View>
-              );
-            })}
-            {isSending && (
-              <View testID="chat-typing" style={[styles.bubble, styles.aiBubble]}>
-                <Text style={styles.bubbleRole}>MOUH AI</Text>
-                <View style={styles.typingRow}>
-                  <ActivityIndicator size="small" color={MouhTheme.violetSoft} />
-                  <Text style={styles.typingText}>Mouh AI is thinking…</Text>
-                </View>
-              </View>
-            )}
-          </ScrollView>
-
-          {error ? (
-            <View testID="chat-error" accessibilityRole="alert" style={styles.errorBanner}>
-              <Ionicons
-                name="alert-circle-outline"
-                size={16}
-                color="#FCA5A5"
-                style={styles.errorIcon}
-              />
-              <Text style={styles.errorText}>{error}</Text>
-            </View>
-          ) : null}
-
-          {editingKey ? (
-            <ApiKeyPanel onSave={handleSaveKey} onCancel={() => setEditingKey(false)} />
-          ) : (
-            <View testID="api-key-status" style={styles.keyStatusRow}>
-              <Ionicons name="key-outline" size={13} color={MouhTheme.green} />
-              <Text style={styles.keyStatusText} numberOfLines={1}>
-                OpenRouter · {maskApiKey(apiKey)}
-              </Text>
-              <Pressable
-                testID="api-key-change"
-                accessibilityRole="button"
-                accessibilityLabel="Change API key"
-                onPress={() => setEditingKey(true)}
-                style={({ pressed }) => [styles.keyAction, pressed && styles.pressed]}>
-                <Text style={styles.keyActionText}>Change</Text>
-              </Pressable>
-              <Pressable
-                testID="api-key-remove"
-                accessibilityRole="button"
-                accessibilityLabel="Remove API key"
-                onPress={handleRemoveKey}
-                style={({ pressed }) => [styles.keyRemoveButton, pressed && styles.pressed]}>
-                <Ionicons name="trash-outline" size={14} color={MouhTheme.muted} />
-              </Pressable>
-            </View>
-          )}
-
-          <View style={styles.chatComposer}>
-            <Input
-              value={draft}
-              onChangeText={onDraftChange}
-              placeholder="Message Mouh AI..."
-              multiline
-              style={styles.chatInput}
-            />
-            <Pressable
-              testID="chat-send"
-              accessibilityRole="button"
-              accessibilityLabel="Send message"
-              accessibilityState={{ disabled: !canSend, busy: isSending }}
-              disabled={!canSend}
-              onPress={onSendMessage}
-              style={({ pressed }) => [
-                styles.sendButton,
-                !canSend && styles.sendDisabled,
-                pressed && canSend && styles.sendPressed,
-              ]}>
-              <LinearGradient
-                colors={['#7C3AED', '#A855F7', '#D946EF']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={StyleSheet.absoluteFill}
-              />
-              <Ionicons name="arrow-up" size={20} color={MouhTheme.text} />
-            </Pressable>
-          </View>
-
-          <Text style={styles.disclaimer}>
-            Mouh AI can make mistakes. Double-check important details.
-          </Text>
-        </>
-      ) : (
-        <ScrollView
-          contentContainerStyle={styles.setupScroll}
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.keyboardAvoidingView}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 200 : 0}
+      >
+        <FlatList
+          ref={flatListRef}
+          data={messages}
           showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled">
-          <ApiKeyPanel onSave={handleSaveKey} />
-          <Text style={styles.setupHint}>
-            Mouh AI reads your saved tasks, goals, and memories to give more relevant answers.
-          </Text>
-        </ScrollView>
-      )}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.chatMessages}
+          renderItem={renderItem}
+          keyExtractor={item => item.id}
+          ListFooterComponent={renderFooter}
+        />
+
+        <View style={styles.chatComposer}>
+          <Input
+            value={draft}
+            onChangeText={onDraftChange}
+            placeholder="Message Mouh AI..."
+            multiline
+            style={styles.chatInput}
+          />
+          <Pressable
+            testID="chat-send"
+            accessibilityRole="button"
+            accessibilityLabel="Send message"
+            accessibilityState={{ disabled: !canSend, busy: isSending }}
+            disabled={!canSend}
+            onPress={onSendMessage}
+            style={({ pressed }) => [
+              styles.sendButton,
+              !canSend && styles.sendDisabled,
+              pressed && canSend && styles.sendPressed,
+            ]}>
+            <LinearGradient
+              colors={['#7C3AED', '#A855F7', '#D946EF']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={StyleSheet.absoluteFill}
+            />
+            <Ionicons name="arrow-up" size={20} color={MouhTheme.text} />
+          </Pressable>
+        </View>
+
+        <Text style={styles.disclaimer}>
+          Mouh AI can make mistakes. Double-check important details.
+        </Text>
+      </KeyboardAvoidingView>
     </View>
   );
 }
@@ -278,8 +281,9 @@ const styles = StyleSheet.create({
     marginTop: 6,
     lineHeight: 19,
   },
-  scrollView: { flex: 1 },
-  chatMessages: { paddingHorizontal: 20, paddingBottom: 18, gap: 12 },
+  keyboardAvoidingView: { flex: 1 },
+  chatMessages: { paddingHorizontal: 20, paddingBottom: 110, gap: 12 },
+  footerSpacer: { paddingBottom: 20 },
   bubble: {
     borderRadius: 22,
     paddingHorizontal: 15,
@@ -386,19 +390,6 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.75,
-  },
-  setupScroll: {
-    flexGrow: 1,
-    paddingTop: 4,
-    paddingBottom: 28,
-  },
-  setupHint: {
-    marginHorizontal: 36,
-    color: MouhTheme.mutedDim,
-    fontFamily: MouhFonts.regular,
-    fontSize: 11.5,
-    lineHeight: 17,
-    textAlign: 'center',
   },
   chatComposer: {
     flexDirection: 'row',
