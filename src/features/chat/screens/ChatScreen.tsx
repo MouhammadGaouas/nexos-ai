@@ -179,6 +179,7 @@ export function ChatScreen({
       >
         <FlatList
           ref={flatListRef}
+          style={{ flex: 1 }}
           data={messages}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
