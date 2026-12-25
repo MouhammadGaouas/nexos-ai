@@ -1,17 +1,22 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { MouhFonts, MouhTheme } from '@/constants/mouh-theme';
+import { AppText } from '@/components/ui/AppText';
+import { NexosFonts, NexosTheme } from '@/constants/nexos-theme';
 import { highlightCode } from '@/features/chat/utils/highlightCode';
+import { useLanguage } from '@/i18n/LanguageProvider';
 
 type CodeBlockProps = {
   code: string;
   language?: string;
 };
 
+const LTR_DIRECTION = { direction: 'ltr' as const };
+
 export function CodeBlock({ code, language }: CodeBlockProps) {
+  const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { lines, languageLabel } = useMemo(() => highlightCode(code, language), [code, language]);
@@ -29,12 +34,12 @@ export function CodeBlock({ code, language }: CodeBlockProps) {
       if (resetTimer.current) clearTimeout(resetTimer.current);
       resetTimer.current = setTimeout(() => setCopied(false), 1800);
     } catch {
-      // Clipboard access can be denied on web; keep the code visible for manual copy.
+      return;
     }
   };
 
   return (
-    <View testID="code-block" style={styles.card}>
+    <View testID="code-block" style={[styles.card, LTR_DIRECTION]}>
       <View style={styles.header}>
         <View style={styles.languageBadge}>
           <View style={styles.languageDot} />
@@ -43,18 +48,20 @@ export function CodeBlock({ code, language }: CodeBlockProps) {
         <Pressable
           testID="code-copy"
           accessibilityRole="button"
-          accessibilityLabel={copied ? 'Code copied' : 'Copy code'}
+          accessibilityLabel={
+            copied ? t('codeBlock.copiedA11y') : t('codeBlock.copyA11y')
+          }
           onPress={handleCopy}
           hitSlop={8}
           style={({ pressed }) => [styles.copyButton, pressed && styles.copyPressed]}>
-          <Ionicons
-            name={copied ? 'checkmark' : 'copy-outline'}
+          <MaterialIcons
+            name={copied ? 'check' : 'content-copy'}
             size={14}
-            color={copied ? '#86EFAC' : MouhTheme.muted}
+            color={NexosTheme.primary}
           />
-          <Text style={[styles.copyText, copied && styles.copiedText]}>
-            {copied ? 'Copied' : 'Copy'}
-          </Text>
+          <AppText style={[styles.copyText, copied && styles.copiedText]}>
+            {copied ? t('codeBlock.copied') : t('codeBlock.copy')}
+          </AppText>
         </Pressable>
       </View>
 
@@ -84,71 +91,73 @@ export function CodeBlock({ code, language }: CodeBlockProps) {
 const styles = StyleSheet.create({
   card: {
     marginVertical: 8,
-    borderRadius: 14,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(196, 181, 253, 0.16)',
-    backgroundColor: 'rgba(7, 4, 13, 0.86)',
+    borderColor: NexosTheme.outlineVariant,
+    backgroundColor: NexosTheme.surfaceContainer,
     overflow: 'hidden',
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingLeft: 12,
-    paddingRight: 6,
-    paddingVertical: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.07)',
-    backgroundColor: 'rgba(255, 255, 255, 0.03)',
+    borderBottomColor: NexosTheme.outlineVariant,
   },
   languageBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 4,
   },
   languageDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: MouhTheme.violetBright,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: NexosTheme.primary,
   },
   languageText: {
-    color: MouhTheme.muted,
-    fontFamily: MouhFonts.bold,
-    fontSize: 9,
-    letterSpacing: 1.1,
+    color: NexosTheme.onSurfaceVariant,
+    fontFamily: NexosFonts.medium,
+    fontSize: 12,
+    lineHeight: 16,
+    letterSpacing: 0.6,
   },
   copyButton: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 10,
+    paddingHorizontal: 4,
+    paddingVertical: 2,
+    borderRadius: 8,
   },
   copyPressed: {
     opacity: 0.7,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
   },
   copyText: {
-    color: MouhTheme.muted,
-    fontFamily: MouhFonts.semibold,
-    fontSize: 10.5,
+    color: NexosTheme.primary,
+    fontFamily: NexosFonts.medium,
+    fontSize: 12,
+    lineHeight: 16,
+    letterSpacing: 0.2,
   },
   copiedText: {
-    color: '#86EFAC',
+    color: NexosTheme.primary,
   },
   codeScroll: {
     paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingVertical: 12,
   },
   codeLines: {
     flexDirection: 'column',
   },
   codeLine: {
-    color: '#E6DDF5',
-    fontFamily: MouhFonts.mono,
-    fontSize: 12.5,
-    lineHeight: 19,
+    color: NexosTheme.onSurface,
+    fontFamily: NexosFonts.mono,
+    fontSize: 13,
+    lineHeight: 20,
+    textAlign: 'left',
+    writingDirection: 'ltr',
   },
 });

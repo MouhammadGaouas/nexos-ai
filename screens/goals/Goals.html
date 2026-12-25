@@ -1,0 +1,249 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Goals — Nexos AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="d9d64bd28f6ebff9===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#8B8DFF',
+        'on-primary': '#0B0C18',
+        'primary-container': '#25274D',
+        'on-primary-container': '#E1E2FF',
+        'secondary': '#25283B',
+        'on-secondary': '#F1F2F8',
+        'surface': '#0D0E14',
+        'surface-container-low': '#12131C',
+        'surface-container': '#171924',
+        'surface-container-high': '#25283B',
+        'surface-container-highest': '#2E3145',
+        'on-surface': '#F1F2F8',
+        'on-surface-variant': '#A6A9C2',
+        'outline': '#76788F',
+        'outline-variant': '#2E3145',
+        'error': '#FF8887',
+        'on-error': '#410006',
+        'success': '#3CBEAC',
+        'on-success': '#00201C',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Crimson Pro"', 'sans-serif'],
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'title': ['"Crimson Pro"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'code': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'code-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'code-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-screen w-full max-w-md mx-auto bg-surface flex flex-col relative">
+
+    <main class="flex-1 px-page-margin pt-gutter-lg pb-28 flex flex-col gap-gutter-lg">
+
+      <!-- Heading Block -->
+      <header class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-sm uppercase tracking-wider text-primary" data-design-text-token="label-sm">THE BIGGER PICTURE</span>
+        <h1 class="font-display text-display-md-mobile text-on-surface" data-design-text-token="display-md-mobile">Goals</h1>
+        <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Progress over perfection.</p>
+      </header>
+
+      <!-- Goal Cards -->
+      <section class="flex flex-col gap-gutter-md">
+
+        <!-- Goal 1 -->
+        <article class="goal-card bg-surface-container border border-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-md" data-pct="40">
+          <div class="flex items-center justify-between gap-gutter-md">
+            <h2 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Build useful portfolio projects</h2>
+            <span class="goal-pill shrink-0 rounded-md bg-primary-container border border-primary text-on-primary-container px-gutter-sm py-gutter-xs font-headline text-title-md tabular-nums" data-design-text-token="title-md">40%</span>
+          </div>
+
+          <div class="w-full h-2 rounded-full bg-surface-container-low overflow-hidden">
+            <div class="goal-fill h-full rounded-full bg-primary transition-all duration-surface-enter ease-surface-enter" style="width: 40%;"></div>
+          </div>
+
+          <div class="flex items-center justify-between gap-gutter-md">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Update progress</span>
+            <div class="flex items-center gap-gutter-sm">
+              <button type="button" aria-label="Decrease progress by 5 percent" class="goal-dec w-8 h-8 rounded-full bg-surface-container-high border border-outline-variant text-primary flex items-center justify-center hover:bg-surface-container-highest transition-colors duration-state-change ease-state-change">
+                <span class="material-symbols-outlined text-body-lg" aria-hidden="true">remove</span>
+              </button>
+              <button type="button" aria-label="Increase progress by 5 percent" class="goal-inc w-8 h-8 rounded-full bg-surface-container-high border border-outline-variant text-primary flex items-center justify-center hover:bg-surface-container-highest transition-colors duration-state-change ease-state-change">
+                <span class="material-symbols-outlined text-body-lg" aria-hidden="true">add</span>
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Goal 2 -->
+        <article class="goal-card bg-surface-container border border-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-md" data-pct="65">
+          <div class="flex items-center justify-between gap-gutter-md">
+            <h2 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Ship Nexos AI mobile redesign</h2>
+            <span class="goal-pill shrink-0 rounded-md bg-primary-container border border-primary text-on-primary-container px-gutter-sm py-gutter-xs font-headline text-title-md tabular-nums" data-design-text-token="title-md">65%</span>
+          </div>
+
+          <div class="w-full h-2 rounded-full bg-surface-container-low overflow-hidden">
+            <div class="goal-fill h-full rounded-full bg-primary transition-all duration-surface-enter ease-surface-enter" style="width: 65%;"></div>
+          </div>
+
+          <div class="flex items-center justify-between gap-gutter-md">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Update progress</span>
+            <div class="flex items-center gap-gutter-sm">
+              <button type="button" aria-label="Decrease progress by 5 percent" class="goal-dec w-8 h-8 rounded-full bg-surface-container-high border border-outline-variant text-primary flex items-center justify-center hover:bg-surface-container-highest transition-colors duration-state-change ease-state-change">
+                <span class="material-symbols-outlined text-body-lg" aria-hidden="true">remove</span>
+              </button>
+              <button type="button" aria-label="Increase progress by 5 percent" class="goal-inc w-8 h-8 rounded-full bg-surface-container-high border border-outline-variant text-primary flex items-center justify-center hover:bg-surface-container-highest transition-colors duration-state-change ease-state-change">
+                <span class="material-symbols-outlined text-body-lg" aria-hidden="true">add</span>
+              </button>
+            </div>
+          </div>
+        </article>
+
+      </section>
+
+      <!-- Coaching Note Card -->
+      <aside class="bg-surface-container border border-outline-variant rounded-xl p-gutter-lg flex items-start gap-gutter-md">
+        <span class="w-9 h-9 rounded-full bg-primary-container border border-primary text-primary flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">explore</span>
+        </span>
+        <div class="flex flex-col gap-gutter-xs">
+          <h3 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Keep it realistic</h3>
+          <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+            Choose a small action you can repeat. Update progress as you go.
+          </p>
+        </div>
+      </aside>
+
+    </main>
+
+    <!-- Floating 6-Tab Bottom Bar -->
+    <nav aria-label="Primary navigation" class="fixed bottom-3 inset-x-0 max-w-md mx-auto px-gutter-md z-30">
+      <div class="bg-surface-container border border-outline-variant rounded-xl p-gutter-xs grid grid-cols-6 gap-gutter-xs">
+        <a href="../home/Home.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">home</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Home</span>
+        </a>
+        <a href="../chat/Chat.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">chat_bubble</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Chat</span>
+        </a>
+        <a href="../tasks/Tasks.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">check_circle</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Tasks</span>
+        </a>
+        <a href="../goals/Goals.html" aria-current="page" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded-lg bg-primary-container border border-primary text-primary">
+          <span class="material-symbols-outlined text-body-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">flag</span>
+          <span class="font-label text-label-sm text-on-primary-container" data-design-text-token="label-sm">Goals</span>
+        </a>
+        <a href="../memory/Memory.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">auto_awesome</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Memory</span>
+        </a>
+        <a href="../settings/Settings.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">settings</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Settings</span>
+        </a>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      document.querySelectorAll('.goal-card').forEach(function (card) {
+        var pill = card.querySelector('.goal-pill');
+        var fill = card.querySelector('.goal-fill');
+        var dec = card.querySelector('.goal-dec');
+        var inc = card.querySelector('.goal-inc');
+
+        function setPct(next) {
+          var clamped = Math.max(0, Math.min(100, next));
+          card.setAttribute('data-pct', String(clamped));
+          pill.textContent = clamped + '%';
+          fill.style.width = clamped + '%';
+        }
+
+        dec.addEventListener('click', function () {
+          setPct(Number(card.getAttribute('data-pct')) - 5);
+        });
+        inc.addEventListener('click', function () {
+          setPct(Number(card.getAttribute('data-pct')) + 5);
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

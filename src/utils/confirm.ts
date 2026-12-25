@@ -1,5 +1,7 @@
 import { Alert, Platform } from 'react-native';
 
+import { t } from '@/i18n';
+
 type ConfirmDestructiveOptions = {
   title: string;
   message: string;
@@ -7,7 +9,7 @@ type ConfirmDestructiveOptions = {
 };
 
 export function confirmDestructive(
-  { title, message, confirmLabel = 'Delete' }: ConfirmDestructiveOptions,
+  { title, message, confirmLabel = t('common.delete') }: ConfirmDestructiveOptions,
   onConfirm: () => void
 ) {
   if (Platform.OS === 'web') {
@@ -17,7 +19,7 @@ export function confirmDestructive(
   }
 
   Alert.alert(title, message, [
-    { text: 'Cancel', style: 'cancel' },
+    { text: t('common.cancel'), style: 'cancel' },
     { text: confirmLabel, style: 'destructive', onPress: onConfirm },
   ]);
 }

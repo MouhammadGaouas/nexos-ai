@@ -2,25 +2,24 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { STORAGE_KEY } from '@/utils/uid';
 import type { StorageData } from '@/types';
 
-class AsyncStorageService {
-  async load(): Promise<Partial<StorageData>> {
+class LegacyStorageService {
+  async load(): Promise<Partial<StorageData> | null> {
     try {
       const raw = await AsyncStorage.getItem(STORAGE_KEY);
-      if (!raw) return {};
-      const data = JSON.parse(raw) as Partial<StorageData>;
-      return data;
+      if (!raw) return null;
+      return JSON.parse(raw) as Partial<StorageData>;
     } catch {
-      return {};
+      return null;
     }
   }
 
-  async save(data: StorageData): Promise<void> {
+  async clear(): Promise<void> {
     try {
-      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      await AsyncStorage.removeItem(STORAGE_KEY);
     } catch {
-      // Silently fail — persistence is best-effort
+      // Retry cleanup on the next launch if removal fails.
     }
   }
 }
 
-export const storage = new AsyncStorageService();
+export const legacyStorage = new LegacyStorageService();

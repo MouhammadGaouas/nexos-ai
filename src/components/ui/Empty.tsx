@@ -1,6 +1,7 @@
-import { StyleSheet, Text, View, ViewProps } from 'react-native';
+import { StyleSheet, View, ViewProps } from 'react-native';
 
-import { MouhFonts, MouhTheme } from '@/constants/mouh-theme';
+import { AppText } from '@/components/ui/AppText';
+import { NexosFonts, NexosTheme } from '@/constants/nexos-theme';
 
 type EmptyProps = ViewProps & {
   text: string;
@@ -9,7 +10,7 @@ type EmptyProps = ViewProps & {
 export function Empty({ text, style }: EmptyProps) {
   return (
     <View style={[styles.container, style]}>
-      <Text style={styles.text}>{text}</Text>
+      <AppText style={styles.text}>{text}</AppText>
     </View>
   );
 }
@@ -17,14 +18,14 @@ export function Empty({ text, style }: EmptyProps) {
 const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
-    marginVertical: 24,
+    paddingVertical: 24,
     paddingHorizontal: 16,
   },
   text: {
-    color: MouhTheme.muted,
-    fontFamily: MouhFonts.medium,
-    fontSize: 13,
+    color: NexosTheme.onSurfaceVariant,
+    fontFamily: NexosFonts.body,
+    fontSize: 14,
+    lineHeight: 21,
     textAlign: 'center',
-    lineHeight: 19,
   },
 });

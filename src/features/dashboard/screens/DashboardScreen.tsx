@@ -1,91 +1,130 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import type { ComponentProps } from 'react';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { MouhFonts, MouhTheme } from '@/constants/mouh-theme';
-import { GradientButton } from '@/components/ui/GradientButton';
+import { AppText } from '@/components/ui/AppText';
+import { NexosFonts, NexosTheme } from '@/constants/nexos-theme';
+import { useLanguage } from '@/i18n/LanguageProvider';
+import { type TranslationKey } from '@/i18n/translations';
 
 type DashboardScreenProps = {
   onStartChat: () => void;
   onStartScenario: (prompt: string) => void;
 };
 
-const SCENARIOS = [
+type MaterialIconName = ComponentProps<typeof MaterialIcons>['name'];
+
+const APP_ICON = require('../../../../assets/images/icon.png');
+
+const SCENARIOS: {
+  icon: MaterialIconName;
+  titleKey: TranslationKey;
+  subtitleKey: TranslationKey;
+  prompt: string;
+}[] = [
   {
-    emoji: '🎬',
-    title: 'Job Interview Warm-Up',
-    subtitle: 'Practice introducing yourself and describing your experience',
+    icon: 'work',
+    titleKey: 'dashboard.scenarioInterviewTitle',
+    subtitleKey: 'dashboard.scenarioInterviewSubtitle',
     prompt: "Let's do a job interview warm-up and practice my introduction.",
   },
   {
-    emoji: '🎤',
-    title: 'Starting a Presentation',
-    subtitle: 'Practice opening a business presentation with confidence',
+    icon: 'co-present',
+    titleKey: 'dashboard.scenarioPresentationTitle',
+    subtitleKey: 'dashboard.scenarioPresentationSubtitle',
     prompt: 'Help me practice opening a business presentation confidently.',
   },
   {
-    emoji: '💡',
-    title: 'Pitching a New Idea',
-    subtitle: 'Convince your team or manager to support your project',
+    icon: 'lightbulb',
+    titleKey: 'dashboard.scenarioPitchTitle',
+    subtitleKey: 'dashboard.scenarioPitchSubtitle',
     prompt: 'Help me practice pitching a new idea to my team or manager.',
   },
 ];
 
 export function DashboardScreen({ onStartChat, onStartScenario }: DashboardScreenProps) {
+  const { t, isRtl } = useLanguage();
+
   return (
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       <View style={styles.topBar}>
         <View style={styles.avatarRing}>
-          <Image
-            source={require('../../../../assets/images/avatar-flag.png')}
-            style={styles.avatar}
-            contentFit="cover"
-          />
+          <Image source={APP_ICON} style={styles.avatarImage} resizeMode="cover" />
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Quick actions"
+          accessibilityLabel={t('dashboard.quickActions')}
           style={({ pressed }) => [styles.flashButton, pressed && styles.pressed]}>
-          <Ionicons name="flash" size={18} color="#EDE4FF" />
+          <MaterialIcons name="bolt" size={20} color={NexosTheme.onSurfaceVariant} />
         </Pressable>
       </View>
 
-      <Text style={styles.greeting}>Hi, there</Text>
-      <Text style={styles.title}>Let&apos;s have a chat</Text>
+      <View style={styles.heading}>
+        <AppText style={styles.greeting}>{t('dashboard.greeting')}</AppText>
+        <AppText style={styles.title}>{t('dashboard.title')}</AppText>
+      </View>
 
-      <GradientButton title="Start Now" onPress={onStartChat} style={styles.cta} />
+      <Pressable
+        accessibilityRole="button"
+        onPress={onStartChat}
+        style={({ pressed }) => [styles.cta, pressed && styles.ctaPressed]}>
+        <AppText style={styles.ctaText}>{t('dashboard.startNow')}</AppText>
+        <View style={styles.ctaIconBubble}>
+          <MaterialIcons name="auto-awesome" size={20} color={NexosTheme.primary} />
+        </View>
+      </Pressable>
 
       <View style={styles.roleCard}>
-        <View pointerEvents="none" style={styles.roleGlow} />
         <View style={styles.roleHead}>
-          <Text style={styles.roleLabel}>Role-Play</Text>
+          <AppText style={styles.roleLabel}>{t('dashboard.rolePlay')}</AppText>
           <View style={styles.roleArrow}>
-            <Ionicons name="arrow-up" size={15} color="#D8CFE6" style={styles.diagonalArrow} />
+            <MaterialIcons
+              name="arrow-outward"
+              size={16}
+              color={NexosTheme.onSurfaceVariant}
+              style={isRtl ? styles.mirrored : undefined}
+            />
           </View>
         </View>
 
-        {SCENARIOS.map((scenario, index) => (
-          <Pressable
-            key={scenario.title}
-            onPress={() => onStartScenario(scenario.prompt)}
-            style={({ pressed }) => [
-              styles.scenario,
-              index === SCENARIOS.length - 1 && styles.scenarioLast,
-              pressed && styles.scenarioPressed,
-            ]}>
-            <Text style={styles.scenarioEmoji}>{scenario.emoji}</Text>
-            <View style={styles.scenarioBody}>
-              <Text style={styles.scenarioTitle}>{scenario.title}</Text>
-              <Text style={styles.scenarioSubtitle}>{scenario.subtitle}</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={17} color="rgba(255, 255, 255, 0.38)" />
-          </Pressable>
-        ))}
+        {SCENARIOS.map(scenario => {
+          const title = t(scenario.titleKey);
+          const subtitle = t(scenario.subtitleKey);
+          return (
+            <Pressable
+              key={scenario.titleKey}
+              accessibilityRole="button"
+              accessibilityLabel={`${title}. ${subtitle}`}
+              onPress={() => onStartScenario(scenario.prompt)}
+              style={({ pressed }) => [styles.scenario, pressed && styles.scenarioPressed]}>
+              <View style={styles.scenarioIcon}>
+                <MaterialIcons name={scenario.icon} size={20} color={NexosTheme.primary} />
+              </View>
+              <View style={styles.scenarioBody}>
+                <AppText style={styles.scenarioTitle}>{title}</AppText>
+                <AppText style={styles.scenarioSubtitle}>{subtitle}</AppText>
+              </View>
+              <MaterialIcons
+                name={isRtl ? 'chevron-left' : 'chevron-right'}
+                size={20}
+                color={NexosTheme.onSurfaceVariant}
+              />
+            </Pressable>
+          );
+        })}
       </View>
 
-      <Pressable onPress={onStartChat} style={({ pressed }) => [styles.extraRow, pressed && styles.pressed]}>
-        <Text style={styles.extraText}>For extra practice</Text>
-        <Ionicons name="arrow-up" size={17} color="rgba(255, 255, 255, 0.55)" style={styles.diagonalArrow} />
+      <Pressable
+        accessibilityRole="button"
+        onPress={onStartChat}
+        style={({ pressed }) => [styles.extraRow, pressed && styles.pressed]}>
+        <AppText style={styles.extraText}>{t('dashboard.extraPractice')}</AppText>
+        <MaterialIcons
+          name="arrow-outward"
+          size={16}
+          color={NexosTheme.onSurfaceVariant}
+          style={isRtl ? styles.mirrored : undefined}
+        />
       </Pressable>
     </ScrollView>
   );
@@ -93,102 +132,113 @@ export function DashboardScreen({ onStartChat, onStartScenario }: DashboardScree
 
 const styles = StyleSheet.create({
   content: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 28,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 24,
   },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 12,
   },
   avatarRing: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.10)',
+    backgroundColor: NexosTheme.primaryContainer,
     borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.78)',
-    shadowColor: '#000000',
-    shadowOpacity: 0.35,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
+    borderColor: NexosTheme.primary,
+    overflow: 'hidden',
   },
-  avatar: {
+  avatarImage: {
+    width: '100%',
+    height: '100%',
+  },
+  flashButton: {
     width: 40,
     height: 40,
     borderRadius: 20,
-  },
-  flashButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: NexosTheme.surfaceHigh,
     borderWidth: 1,
-    borderColor: MouhTheme.lineStrong,
+    borderColor: NexosTheme.outlineVariant,
   },
   pressed: {
-    opacity: 0.8,
+    opacity: 0.78,
+  },
+  heading: {
+    marginTop: 24,
+    gap: 4,
   },
   greeting: {
-    marginTop: 28,
-    color: '#B9B0C7',
-    fontFamily: MouhFonts.medium,
-    fontSize: 15,
-    letterSpacing: 0.1,
+    color: NexosTheme.onSurfaceVariant,
+    fontFamily: NexosFonts.body,
+    fontSize: 16,
+    lineHeight: 24,
   },
   title: {
-    marginTop: 2,
-    color: MouhTheme.text,
-    fontFamily: MouhFonts.bold,
-    fontSize: 36,
-    lineHeight: 43,
-    letterSpacing: -1.1,
+    color: NexosTheme.onSurface,
+    fontFamily: NexosFonts.display,
+    fontSize: 28,
+    lineHeight: 36,
+    letterSpacing: -0.25,
   },
   cta: {
     marginTop: 24,
-  },
-  roleCard: {
-    marginTop: 28,
-    borderRadius: 28,
-    paddingHorizontal: 14,
-    paddingTop: 16,
-    paddingBottom: 4,
-    backgroundColor: 'rgba(10, 6, 18, 0.62)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.09)',
-    overflow: 'hidden',
-    shadowColor: '#000000',
-    shadowOpacity: 0.35,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 12 },
-    elevation: 10,
-  },
-  roleGlow: {
-    position: 'absolute',
-    top: -80,
-    right: -60,
-    width: 200,
-    height: 200,
-    borderRadius: 100,
-    backgroundColor: 'rgba(139, 92, 246, 0.10)',
-  },
-  roleHead: {
+    height: 64,
+    borderRadius: 9999,
+    backgroundColor: NexosTheme.primary,
+    paddingStart: 24,
+    paddingEnd: 8,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 4,
+    gap: 12,
+  },
+  ctaPressed: {
+    opacity: 0.92,
+    transform: [{ scale: 0.99 }],
+  },
+  ctaText: {
+    color: NexosTheme.onPrimary,
+    fontFamily: NexosFonts.display,
+    fontSize: 16,
+    lineHeight: 24,
+  },
+  ctaIconBubble: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: NexosTheme.primaryContainer,
+  },
+  roleCard: {
+    marginTop: 24,
+    borderRadius: 24,
+    backgroundColor: NexosTheme.surfaceContainer,
+    borderWidth: 1,
+    borderColor: NexosTheme.outlineVariant,
+    overflow: 'hidden',
+  },
+  roleHead: {
+    paddingHorizontal: 16,
+    paddingTop: 16,
     paddingBottom: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
   },
   roleLabel: {
-    color: 'rgba(255, 255, 255, 0.56)',
-    fontFamily: MouhFonts.medium,
-    fontSize: 13.5,
+    color: NexosTheme.onSurfaceVariant,
+    fontFamily: NexosFonts.semibold,
+    fontSize: 14,
+    lineHeight: 20,
     letterSpacing: 0.1,
   },
   roleArrow: {
@@ -197,61 +247,63 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: NexosTheme.surfaceHigh,
     borderWidth: 1,
-    borderColor: MouhTheme.line,
-  },
-  diagonalArrow: {
-    transform: [{ rotate: '45deg' }],
+    borderColor: NexosTheme.outlineVariant,
   },
   scenario: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 11,
-    paddingVertical: 14,
-    paddingHorizontal: 4,
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     borderTopWidth: 1,
-    borderTopColor: MouhTheme.line,
-  },
-  scenarioLast: {
-    borderBottomWidth: 0,
+    borderTopColor: NexosTheme.outlineVariant,
   },
   scenarioPressed: {
-    backgroundColor: 'rgba(255, 255, 255, 0.04)',
-    borderRadius: 16,
+    backgroundColor: NexosTheme.surfaceHigh,
   },
-  scenarioEmoji: {
-    fontSize: 20,
-    width: 28,
-    textAlign: 'center',
+  scenarioIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: NexosTheme.primaryContainer,
   },
   scenarioBody: {
     flex: 1,
+    gap: 4,
   },
   scenarioTitle: {
-    color: MouhTheme.text,
-    fontFamily: MouhFonts.semibold,
-    fontSize: 15,
-    letterSpacing: -0.1,
+    color: NexosTheme.onSurface,
+    fontFamily: NexosFonts.display,
+    fontSize: 16,
+    lineHeight: 24,
   },
   scenarioSubtitle: {
-    marginTop: 4,
-    color: MouhTheme.muted,
-    fontFamily: MouhFonts.regular,
-    fontSize: 11.5,
-    lineHeight: 16,
+    color: NexosTheme.onSurfaceVariant,
+    fontFamily: NexosFonts.body,
+    fontSize: 14,
+    lineHeight: 21,
   },
   extraRow: {
-    marginTop: 14,
+    marginTop: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 6,
-    paddingVertical: 12,
+    gap: 12,
   },
   extraText: {
-    color: MouhTheme.muted,
-    fontFamily: MouhFonts.medium,
-    fontSize: 13,
+    color: NexosTheme.onSurfaceVariant,
+    fontFamily: NexosFonts.semibold,
+    fontSize: 14,
+    lineHeight: 20,
+    letterSpacing: 0.1,
+  },
+  mirrored: {
+    transform: [{ scaleX: -1 }],
   },
 });

@@ -1,11 +1,13 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { MouhFonts, MouhTheme } from '@/constants/mouh-theme';
-import { type Memory } from '@/types';
-import { Input } from '@/components/ui/Input';
-import { Button } from '@/components/ui/Button';
+import { AppText } from '@/components/ui/AppText';
 import { Empty } from '@/components/ui/Empty';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { QuickAddRow } from '@/components/ui/QuickAddRow';
+import { NexosFonts, NexosTheme } from '@/constants/nexos-theme';
+import { useLanguage } from '@/i18n/LanguageProvider';
+import { type Memory } from '@/types';
 
 type MemoryScreenProps = {
   memories: Memory[];
@@ -22,59 +24,58 @@ export function MemoryScreen({
   onAddMemory,
   onRemoveMemory,
 }: MemoryScreenProps) {
+  const { t } = useLanguage();
+
   return (
     <View style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <Text style={styles.eyebrow}>WHAT YOUR AI CAN REMEMBER</Text>
-        <Text style={styles.h1}>Memory</Text>
-        <Text style={styles.sub}>You stay in control of your personal context.</Text>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}>
+        <PageHeader
+          eyebrow={t('memory.eyebrow')}
+          title={t('memory.title')}
+          subtitle={t('memory.subtitle')}
+        />
 
-        <View style={styles.inputRow}>
-          <Input
-            value={memoryDraft}
-            onChangeText={onMemoryDraftChange}
-            placeholder="Add a useful memory..."
-            onSubmitEditing={onAddMemory}
-            returnKeyType="done"
-            style={styles.memoryInput}
-          />
-          <Button
-            title="＋"
-            accessibilityLabel="Add memory"
-            onPress={onAddMemory}
-            style={styles.addButton}
-            textStyle={styles.addButtonText}
-          />
-        </View>
+        <QuickAddRow
+          value={memoryDraft}
+          onChangeText={onMemoryDraftChange}
+          onSubmit={onAddMemory}
+          placeholder={t('memory.placeholder')}
+          addLabel={t('memory.addLabel')}
+          inputTestID="memory-input"
+          addTestID="memory-add"
+        />
 
-        {memories.length > 0 && (
+        {memories.length > 0 ? (
           <View style={styles.listCard}>
             {memories.map((memory, index) => (
               <View
                 key={memory.id}
                 style={[styles.memoryRow, index === memories.length - 1 && styles.memoryRowLast]}>
                 <View style={styles.memoryIcon}>
-                  <Ionicons name="sparkles" size={14} color={MouhTheme.violetSoft} />
+                  <MaterialIcons name="auto-awesome" size={14} color={NexosTheme.primary} />
                 </View>
-                <Text style={styles.memoryText}>{memory.text}</Text>
+                <AppText style={styles.memoryText}>{memory.text}</AppText>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Remove ${memory.text}`}
+                  accessibilityLabel={t('memory.removeA11y', { text: memory.text })}
                   onPress={() => onRemoveMemory(memory.id)}
-                  hitSlop={10}
-                  style={styles.deleteButton}>
-                  <Ionicons name="close" size={16} color={MouhTheme.mutedDim} />
+                  hitSlop={8}
+                  style={({ pressed }) => [styles.deleteButton, pressed && styles.pressed]}>
+                  <MaterialIcons name="close" size={14} color={NexosTheme.onSurfaceVariant} />
                 </Pressable>
               </View>
             ))}
           </View>
+        ) : (
+          <Empty text={t('memory.empty')} />
         )}
 
-        {!memories.length && <Empty text="No saved memories. Add information you want to keep." />}
-
         <View style={styles.privacyRow}>
-          <Ionicons name="lock-closed-outline" size={12} color={MouhTheme.mutedDim} />
-          <Text style={styles.privacy}>Memories are currently stored on this device only.</Text>
+          <MaterialIcons name="lock" size={14} color={NexosTheme.onSurfaceVariant} />
+          <AppText style={styles.privacy}>{t('memory.privacy')}</AppText>
         </View>
       </ScrollView>
     </View>
@@ -83,82 +84,45 @@ export function MemoryScreen({
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 26 },
-  eyebrow: {
-    color: MouhTheme.violetSoft,
-    fontFamily: MouhFonts.bold,
-    fontSize: 9,
-    letterSpacing: 1.8,
-    marginBottom: 6,
-  },
-  h1: {
-    color: MouhTheme.text,
-    fontFamily: MouhFonts.extrabold,
-    fontSize: 34,
-    letterSpacing: -1.1,
-  },
-  sub: {
-    color: MouhTheme.muted,
-    fontFamily: MouhFonts.regular,
-    fontSize: 13,
-    marginTop: 6,
-    marginBottom: 22,
-    lineHeight: 19,
-  },
-  inputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    marginBottom: 20,
-  },
-  memoryInput: {
-    flex: 1,
-  },
-  addButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    paddingVertical: 0,
-    paddingHorizontal: 0,
-  },
-  addButtonText: {
-    fontSize: 22,
-    lineHeight: 26,
+  content: {
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 24,
+    gap: 16,
   },
   listCard: {
-    backgroundColor: MouhTheme.panel,
+    backgroundColor: NexosTheme.surfaceContainer,
     borderWidth: 1,
-    borderColor: MouhTheme.line,
+    borderColor: NexosTheme.outlineVariant,
     borderRadius: 24,
-    paddingHorizontal: 14,
-    paddingVertical: 4,
+    paddingHorizontal: 12,
   },
   memoryRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 11,
-    paddingVertical: 13,
+    gap: 12,
+    paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: MouhTheme.line,
+    borderBottomColor: NexosTheme.outlineVariant,
   },
   memoryRowLast: {
     borderBottomWidth: 0,
   },
   memoryIcon: {
-    width: 30,
-    height: 30,
+    width: 32,
+    height: 32,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(139, 92, 246, 0.16)',
+    backgroundColor: NexosTheme.primaryContainer,
     borderWidth: 1,
-    borderColor: 'rgba(196, 181, 253, 0.2)',
+    borderColor: NexosTheme.primary,
   },
   memoryText: {
-    color: MouhTheme.text,
-    fontFamily: MouhFonts.medium,
-    fontSize: 13.5,
-    lineHeight: 19,
+    color: NexosTheme.onSurface,
+    fontFamily: NexosFonts.body,
+    fontSize: 14,
+    lineHeight: 21,
     flex: 1,
   },
   deleteButton: {
@@ -167,19 +131,23 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: NexosTheme.surfaceHigh,
+  },
+  pressed: {
+    opacity: 0.65,
   },
   privacyRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    marginTop: 16,
+    gap: 4,
     paddingHorizontal: 4,
   },
   privacy: {
-    color: MouhTheme.mutedDim,
-    fontFamily: MouhFonts.regular,
-    fontSize: 11,
+    color: NexosTheme.onSurfaceVariant,
+    fontFamily: NexosFonts.medium,
+    fontSize: 12,
     lineHeight: 16,
+    letterSpacing: 0.2,
+    flex: 1,
   },
 });

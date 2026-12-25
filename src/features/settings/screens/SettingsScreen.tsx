@@ -1,131 +1,86 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Input } from '@/components/ui/Input';
-import { MouhFonts, MouhTheme } from '@/constants/mouh-theme';
+import { AppText } from '@/components/ui/AppText';
+import { PageHeader } from '@/components/ui/PageHeader';
+import {
+  NexosArabicFonts,
+  NexosFonts,
+  NexosTheme,
+} from '@/constants/nexos-theme';
 import { ApiKeyPanel } from '@/features/chat/components/ApiKeyPanel';
+import { ModelPickerSheet } from '@/features/chat/components/ModelPickerSheet';
+import { useModelOptions } from '@/features/chat/hooks/useModelOptions';
+import { useLanguage } from '@/i18n/LanguageProvider';
+import { type Language } from '@/i18n/translations';
 import { DEFAULT_OPENROUTER_MODEL, maskApiKey } from '@/services/ai/aiClient';
-import { fetchFreeModels, type OpenRouterModelOption } from '@/services/ai/models';
+import { DEFAULT_GEMINI_MODEL } from '@/services/ai/geminiClient';
+import { type AiProvider } from '@/types';
 import { confirmDestructive } from '@/utils/confirm';
 
 type SettingsScreenProps = {
   apiKey: string | null;
   selectedModel: string;
+  provider?: AiProvider;
   onSaveApiKey: (key: string) => Promise<void>;
   onRemoveApiKey: () => Promise<void>;
   onSelectModel: (modelId: string) => void;
+  onSelectProvider?: (provider: AiProvider) => void;
+  onRunSetup?: () => void;
 };
 
-type ModelChoice = OpenRouterModelOption & {
-  subtitle: string;
-};
-
-const AUTO_MODEL_CHOICE: ModelChoice = {
-  id: DEFAULT_OPENROUTER_MODEL,
-  name: 'Auto (Free router)',
-  subtitle: 'Picks an available free model automatically',
-};
+const PROVIDER_OPTIONS: AiProvider[] = ['openrouter', 'gemini'];
 
 export function SettingsScreen({
   apiKey,
   selectedModel,
+  provider = 'openrouter',
   onSaveApiKey,
   onRemoveApiKey,
   onSelectModel,
+  onSelectProvider,
+  onRunSetup,
 }: SettingsScreenProps) {
-  const insets = useSafeAreaInsets();
-  const requestIdRef = useRef(0);
+  const { t, isRtl, language, setLanguage } = useLanguage();
+  const isGemini = provider === 'gemini';
+  const defaultModelId = isGemini ? DEFAULT_GEMINI_MODEL : DEFAULT_OPENROUTER_MODEL;
   const [editingKey, setEditingKey] = useState(false);
-  const [models, setModels] = useState<OpenRouterModelOption[]>([]);
-  const [modelsLoading, setModelsLoading] = useState(false);
-  const [modelsError, setModelsError] = useState<string | null>(null);
   const [pickerVisible, setPickerVisible] = useState(false);
-  const [modelQuery, setModelQuery] = useState('');
+  const {
+    models,
+    loading: modelsLoading,
+    error: modelsError,
+    reload: reloadModels,
+  } = useModelOptions({ apiKey, provider });
 
-  const loadModels = useCallback(async () => {
-    const requestId = ++requestIdRef.current;
-    if (!apiKey) {
-      setModels([]);
-      setModelsError(null);
-      setModelsLoading(false);
-      return;
-    }
-    setModelsLoading(true);
-    setModelsError(null);
-    try {
-      const freeModels = await fetchFreeModels(apiKey);
-      if (requestIdRef.current === requestId) setModels(freeModels);
-    } catch (error) {
-      if (requestIdRef.current === requestId) {
-        setModelsError(
-          error instanceof Error
-            ? error.message
-            : 'Couldn\u2019t load free models. Please try again.'
-        );
-      }
-    } finally {
-      if (requestIdRef.current === requestId) setModelsLoading(false);
-    }
-  }, [apiKey]);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      loadModels().catch(() => {});
-    }, 0);
-    return () => {
-      clearTimeout(timer);
-      requestIdRef.current += 1;
-    };
-  }, [loadModels]);
-
-  const modelChoices = useMemo<ModelChoice[]>(
-    () => [AUTO_MODEL_CHOICE, ...models.map(model => ({ ...model, subtitle: model.id }))],
-    [models]
+  const defaultModelChoice = useMemo(
+    () => ({
+      id: defaultModelId,
+      name: isGemini ? t('chat.geminiDefaultModelName') : t('chat.autoModelName'),
+      subtitle: isGemini
+        ? t('chat.geminiDefaultModelSubtitle')
+        : t('chat.autoModelSubtitle'),
+    }),
+    [defaultModelId, isGemini, t]
   );
 
-  const query = modelQuery.trim().toLowerCase();
-  const filteredChoices = useMemo(() => {
-    if (!query) return modelChoices;
-    return modelChoices.filter(
-      choice =>
-        choice.name.toLowerCase().includes(query) || choice.id.toLowerCase().includes(query)
-    );
-  }, [modelChoices, query]);
-
   const selectedModelName =
-    selectedModel === DEFAULT_OPENROUTER_MODEL
-      ? AUTO_MODEL_CHOICE.name
+    selectedModel === defaultModelId
+      ? defaultModelChoice.name
       : (models.find(model => model.id === selectedModel)?.name ?? selectedModel);
   const selectedModelSubtitle =
-    selectedModel === DEFAULT_OPENROUTER_MODEL ? AUTO_MODEL_CHOICE.subtitle : selectedModel;
+    selectedModel === defaultModelId ? defaultModelChoice.subtitle : selectedModel;
 
   const closePicker = () => {
     setPickerVisible(false);
-    setModelQuery('');
   };
 
   const openPicker = () => {
-    setModelQuery('');
     setPickerVisible(true);
     if (apiKey && models.length === 0 && !modelsLoading) {
-      loadModels().catch(() => {});
+      reloadModels().catch(() => {});
     }
-  };
-
-  const handleSelectModel = (modelId: string) => {
-    onSelectModel(modelId);
-    closePicker();
   };
 
   const handleSaveKey = async (key: string) => {
@@ -136,18 +91,26 @@ export function SettingsScreen({
   const handleRemoveKey = () => {
     confirmDestructive(
       {
-        title: 'Remove API key?',
-        message: 'You will need to add a key again before chatting with Mouh AI.',
-        confirmLabel: 'Remove',
+        title: t('settings.confirmRemoveKeyTitle'),
+        message: t('settings.confirmRemoveKeyMessage'),
+        confirmLabel: t('settings.confirmRemoveKeyAction'),
       },
       () => {
         setEditingKey(false);
         setPickerVisible(false);
-        setModelQuery('');
         onRemoveApiKey().catch(() => {});
       }
     );
   };
+
+  const handleSelectProvider = (next: AiProvider) => {
+    if (next === provider) return;
+    setEditingKey(false);
+    setPickerVisible(false);
+    onSelectProvider?.(next);
+  };
+
+  const languageOptions: Language[] = isRtl ? ['ar', 'en'] : ['en', 'ar'];
 
   return (
     <>
@@ -156,487 +119,430 @@ export function SettingsScreen({
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled">
-        <View style={styles.heading}>
-          <Text style={styles.eyebrow}>PREFERENCES</Text>
-          <Text style={styles.h1}>Settings.</Text>
-          <Text style={styles.sub}>Manage how Mouh AI connects.</Text>
+        <PageHeader
+          eyebrow={t('settings.eyebrow')}
+          title={t('settings.title')}
+          subtitle={t('settings.subtitle')}
+        />
+
+        <View style={styles.section}>
+          <AppText style={styles.sectionLabel}>{t('settings.languageSection')}</AppText>
+          <View testID="settings-language-selector" style={styles.card}>
+            <View style={styles.cardHeader}>
+              <View style={styles.iconBadge}>
+                <MaterialIcons name="translate" size={18} color={NexosTheme.primary} />
+              </View>
+              <View style={styles.headerText}>
+                <AppText style={styles.cardTitle}>{t('settings.languageCardTitle')}</AppText>
+                <AppText style={styles.cardSubtitle}>
+                  {t('settings.languageCardSubtitle')}
+                </AppText>
+              </View>
+            </View>
+            <View style={styles.optionsRow}>
+              {languageOptions.map(option => {
+                const active = language === option;
+                const isEnglish = option === 'en';
+                return (
+                  <Pressable
+                    key={option}
+                    testID={`settings-language-${option}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      isEnglish
+                        ? t('settings.selectEnglishA11y')
+                        : t('settings.selectArabicA11y')
+                    }
+                    accessibilityState={{ selected: active }}
+                    onPress={() => setLanguage(option)}
+                    style={({ pressed }) => [
+                      styles.optionButton,
+                      active ? styles.optionButtonActive : styles.optionButtonInactive,
+                      pressed && styles.pressed,
+                    ]}>
+                    <AppText
+                      ltr={isEnglish}
+                      style={[
+                        styles.optionText,
+                        !isEnglish && styles.arabicOptionText,
+                        active ? styles.optionTextActive : styles.optionTextInactive,
+                      ]}>
+                      {isEnglish ? t('common.english') : t('common.arabic')}
+                    </AppText>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
         </View>
 
-        <Text style={styles.sectionLabel}>OPENROUTER API KEY</Text>
-
-        {apiKey && !editingKey ? (
-          <View testID="settings-api-key-status" style={styles.statusCard}>
-            <View style={styles.statusIcon}>
-              <Ionicons name="key-outline" size={18} color={MouhTheme.green} />
+        <View style={styles.section}>
+          <AppText style={styles.sectionLabel}>{t('settings.providerSection')}</AppText>
+          <View testID="settings-provider-selector" style={styles.card}>
+            <View style={styles.cardHeader}>
+              <View style={styles.iconBadge}>
+                <MaterialIcons name="swap-horiz" size={18} color={NexosTheme.primary} />
+              </View>
+              <View style={styles.headerText}>
+                <AppText style={styles.cardTitle}>{t('settings.providerCardTitle')}</AppText>
+                <AppText style={styles.cardSubtitle}>
+                  {t('settings.providerCardSubtitle')}
+                </AppText>
+              </View>
             </View>
-            <View style={styles.statusText}>
-              <Text style={styles.statusTitle}>Connected</Text>
-              <Text testID="settings-api-key-masked" style={styles.statusValue} numberOfLines={1}>
-                {maskApiKey(apiKey)}
-              </Text>
+            <View style={styles.optionsRow}>
+              {PROVIDER_OPTIONS.map(option => {
+                const active = provider === option;
+                return (
+                  <Pressable
+                    key={option}
+                    testID={`settings-provider-${option}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      option === 'gemini'
+                        ? t('settings.selectGeminiA11y')
+                        : t('settings.selectOpenRouterA11y')
+                    }
+                    accessibilityState={{ selected: active }}
+                    onPress={() => handleSelectProvider(option)}
+                    style={({ pressed }) => [
+                      styles.optionButton,
+                      active ? styles.optionButtonActive : styles.optionButtonInactive,
+                      pressed && styles.pressed,
+                    ]}>
+                    <AppText
+                      ltr
+                      style={[
+                        styles.optionText,
+                        active ? styles.optionTextActive : styles.optionTextInactive,
+                      ]}>
+                      {t(option === 'gemini' ? 'provider.gemini' : 'provider.openrouter')}
+                    </AppText>
+                  </Pressable>
+                );
+              })}
             </View>
-            <Pressable
-              testID="settings-api-key-change"
-              accessibilityRole="button"
-              accessibilityLabel="Change API key"
-              onPress={() => setEditingKey(true)}
-              style={({ pressed }) => [styles.changeButton, pressed && styles.pressed]}>
-              <Text style={styles.changeText}>Change</Text>
-            </Pressable>
-            <Pressable
-              testID="settings-api-key-remove"
-              accessibilityRole="button"
-              accessibilityLabel="Remove API key"
-              onPress={handleRemoveKey}
-              style={({ pressed }) => [styles.removeButton, pressed && styles.pressed]}>
-              <Ionicons name="trash-outline" size={15} color={MouhTheme.muted} />
-            </Pressable>
           </View>
-        ) : null}
+        </View>
 
-        {!apiKey || editingKey ? (
-          <ApiKeyPanel
-            onSave={handleSaveKey}
-            onCancel={apiKey ? () => setEditingKey(false) : undefined}
-          />
-        ) : null}
+        <View style={styles.section}>
+          <AppText style={styles.sectionLabel}>
+            {t(isGemini ? 'settings.geminiApiKeySection' : 'settings.apiKeySection')}
+          </AppText>
+
+          {apiKey && !editingKey ? (
+            <View testID="settings-api-key-status" style={styles.statusCard}>
+              <View style={styles.iconBadge}>
+                <MaterialIcons name="key" size={18} color={NexosTheme.success} />
+              </View>
+              <View style={styles.statusText}>
+                <AppText style={styles.statusTitle}>{t('settings.connected')}</AppText>
+                <AppText
+                  testID="settings-api-key-masked"
+                  style={[styles.statusValue, styles.keyValue]}
+                  numberOfLines={1}
+                  ltr>
+                  {maskApiKey(apiKey)}
+                </AppText>
+              </View>
+              <Pressable
+                testID="settings-api-key-change"
+                accessibilityRole="button"
+                accessibilityLabel={t('settings.changeKeyA11y')}
+                onPress={() => setEditingKey(true)}
+                style={({ pressed }) => [styles.changeButton, pressed && styles.changePressed]}>
+                <AppText style={styles.changeText}>{t('settings.change')}</AppText>
+              </Pressable>
+              <Pressable
+                testID="settings-api-key-remove"
+                accessibilityRole="button"
+                accessibilityLabel={t('settings.removeKeyA11y')}
+                onPress={handleRemoveKey}
+                hitSlop={6}
+                style={({ pressed }) => [styles.roundButton, pressed && styles.pressed]}>
+                <MaterialIcons name="delete" size={14} color={NexosTheme.onSurfaceVariant} />
+              </Pressable>
+            </View>
+          ) : null}
+
+          {!apiKey || editingKey ? (
+            <ApiKeyPanel
+              key={provider}
+              provider={provider}
+              onSave={handleSaveKey}
+              onCancel={apiKey ? () => setEditingKey(false) : undefined}
+            />
+          ) : null}
+        </View>
 
         {apiKey ? (
-          <>
-            <Text style={styles.sectionLabel}>CHAT MODEL</Text>
+          <View style={styles.section}>
+            <AppText style={styles.sectionLabel}>{t('settings.modelSection')}</AppText>
             <Pressable
               testID="settings-model-picker"
               accessibilityRole="button"
-              accessibilityLabel={`Change chat model, currently ${selectedModelName}`}
+              accessibilityLabel={t('settings.changeModelA11y', {
+                model: selectedModelName,
+              })}
               onPress={openPicker}
-              style={({ pressed }) => [styles.statusCard, pressed && styles.pressed]}>
-              <View style={[styles.statusIcon, styles.modelIcon]}>
-                <Ionicons name="sparkles-outline" size={18} color={MouhTheme.violetSoft} />
+              style={({ pressed }) => [styles.statusCard, pressed && styles.cardPressed]}>
+              <View style={styles.iconBadge}>
+                <MaterialIcons name="auto-awesome" size={18} color={NexosTheme.primary} />
               </View>
               <View style={styles.statusText}>
-                <Text style={styles.statusTitle} numberOfLines={1}>
+                <AppText style={styles.statusTitle} numberOfLines={1}>
                   {selectedModelName}
-                </Text>
-                <Text style={styles.statusValue} numberOfLines={1}>
+                </AppText>
+                <AppText
+                  style={styles.statusValue}
+                  numberOfLines={1}
+                  ltr={selectedModel !== defaultModelId}>
                   {selectedModelSubtitle}
-                </Text>
+                </AppText>
               </View>
-              <View style={styles.chevronButton}>
-                <Ionicons name="chevron-down-outline" size={17} color={MouhTheme.muted} />
+              <View style={styles.roundButton}>
+                <MaterialIcons
+                  name="keyboard-arrow-down"
+                  size={16}
+                  color={NexosTheme.onSurfaceVariant}
+                />
               </View>
             </Pressable>
-          </>
+          </View>
+        ) : null}
+
+        {onRunSetup ? (
+          <View style={styles.section}>
+            <AppText style={styles.sectionLabel}>{t('settings.setupSection')}</AppText>
+            <Pressable
+              testID="settings-run-setup"
+              accessibilityRole="button"
+              accessibilityLabel={t('settings.setupCardA11y')}
+              onPress={onRunSetup}
+              style={({ pressed }) => [styles.statusCard, pressed && styles.cardPressed]}>
+              <View style={styles.iconBadge}>
+                <MaterialIcons name="restart-alt" size={18} color={NexosTheme.primary} />
+              </View>
+              <View style={styles.statusText}>
+                <AppText style={styles.statusTitle}>
+                  {t('settings.setupCardTitle')}
+                </AppText>
+                <AppText style={styles.statusValue}>
+                  {t('settings.setupCardSubtitle')}
+                </AppText>
+              </View>
+              <MaterialIcons
+                name={isRtl ? 'chevron-left' : 'chevron-right'}
+                size={20}
+                color={NexosTheme.onSurfaceVariant}
+              />
+            </Pressable>
+          </View>
         ) : null}
 
         <View style={styles.noteCard}>
-          <Ionicons name="shield-checkmark-outline" size={14} color={MouhTheme.mutedDim} />
-          <Text style={styles.noteText}>
-            Your key stays on this device. Chat requests go directly from the app to OpenRouter.
-          </Text>
+          <MaterialIcons name="verified-user" size={14} color={NexosTheme.onSurfaceVariant} />
+          <AppText style={styles.noteText}>
+            {t(isGemini ? 'settings.geminiNote' : 'settings.note')}
+          </AppText>
         </View>
       </ScrollView>
 
-      <Modal
+      <ModelPickerSheet
         visible={pickerVisible}
-        transparent
-        animationType="slide"
-        onRequestClose={closePicker}>
-        <View style={styles.modalRoot}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Close model picker"
-            onPress={closePicker}
-            style={styles.modalBackdrop}
-          />
-          <View style={[styles.modalSheet, { paddingBottom: Math.max(insets.bottom, 14) }]}>
-            <View style={styles.modalHandle} />
-            <View style={styles.modalHeader}>
-              <View style={styles.modalTitleWrap}>
-                <Text style={styles.modalTitle}>Choose a model</Text>
-                <Text style={styles.modalSubtitle}>Live free models from OpenRouter</Text>
-              </View>
-              <Pressable
-                testID="settings-model-close"
-                accessibilityRole="button"
-                accessibilityLabel="Close model picker"
-                onPress={closePicker}
-                style={({ pressed }) => [styles.modalCloseButton, pressed && styles.pressed]}>
-                <Ionicons name="close" size={20} color={MouhTheme.muted} />
-              </Pressable>
-            </View>
-
-            <Input
-              testID="settings-model-search"
-              value={modelQuery}
-              onChangeText={setModelQuery}
-              placeholder="Search free models..."
-              autoCapitalize="none"
-              autoCorrect={false}
-              style={styles.searchInput}
-            />
-
-            {modelsLoading ? (
-              <View style={styles.loadingRow}>
-                <ActivityIndicator size="small" color={MouhTheme.violetSoft} />
-                <Text style={styles.loadingText}>Loading free models…</Text>
-              </View>
-            ) : null}
-
-            {modelsError ? (
-              <View testID="settings-models-error" accessibilityRole="alert" style={styles.errorBox}>
-                <Ionicons name="alert-circle-outline" size={15} color="#FCA5A5" />
-                <Text style={styles.errorText}>{modelsError}</Text>
-                <Pressable
-                  testID="settings-models-retry"
-                  accessibilityRole="button"
-                  accessibilityLabel="Retry loading models"
-                  onPress={() => loadModels().catch(() => {})}
-                  style={({ pressed }) => [styles.retryButton, pressed && styles.pressed]}>
-                  <Text style={styles.retryText}>Retry</Text>
-                </Pressable>
-              </View>
-            ) : null}
-
-            <FlatList
-              testID="settings-model-list"
-              data={filteredChoices}
-              keyExtractor={item => item.id}
-              style={styles.modelList}
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-              contentContainerStyle={styles.modelListContent}
-              ListEmptyComponent={
-                !modelsLoading && !modelsError ? (
-                  <Text style={styles.emptyModelsText}>
-                    {modelQuery.trim()
-                      ? 'No free models match your search.'
-                      : 'No free models are available right now.'}
-                  </Text>
-                ) : undefined
-              }
-              renderItem={({ item }) => {
-                const active = item.id === selectedModel;
-                const isAuto = item.id === DEFAULT_OPENROUTER_MODEL;
-                return (
-                  <Pressable
-                    testID={`settings-model-option-${item.id}`}
-                    accessibilityRole="button"
-                    accessibilityLabel={item.name}
-                    accessibilityState={{ selected: active }}
-                    onPress={() => handleSelectModel(item.id)}
-                    style={({ pressed }) => [
-                      styles.modelOption,
-                      active && styles.modelOptionActive,
-                      pressed && styles.pressed,
-                    ]}>
-                    <View style={styles.modelOptionIcon}>
-                      <Ionicons
-                        name={isAuto ? 'sparkles-outline' : 'hardware-chip-outline'}
-                        size={15}
-                        color={active ? MouhTheme.violetSoft : MouhTheme.muted}
-                      />
-                    </View>
-                    <View style={styles.modelOptionText}>
-                      <Text style={styles.modelOptionName} numberOfLines={1}>
-                        {item.name}
-                      </Text>
-                      <Text style={styles.modelOptionId} numberOfLines={1}>
-                        {item.subtitle}
-                      </Text>
-                    </View>
-                    {active ? (
-                      <Ionicons
-                        name="checkmark-circle"
-                        size={18}
-                        color={MouhTheme.violetSoft}
-                      />
-                    ) : null}
-                  </Pressable>
-                );
-              }}
-            />
-
-            <Text style={styles.modalHint}>
-              Only models with free prompt and completion pricing are listed.
-            </Text>
-          </View>
-        </View>
-      </Modal>
+        provider={provider}
+        apiKey={apiKey}
+        selectedModel={selectedModel}
+        models={models}
+        loading={modelsLoading}
+        error={modelsError}
+        onRetry={() => reloadModels().catch(() => {})}
+        onSelectModel={onSelectModel}
+        onClose={closePicker}
+      />
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  scroll: { flex: 1 },
-  content: { paddingBottom: 32 },
-  heading: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 16 },
-  eyebrow: {
-    color: MouhTheme.violetSoft,
-    fontFamily: MouhFonts.bold,
-    fontSize: 9,
-    letterSpacing: 1.8,
-    marginBottom: 6,
+  scroll: {
+    flex: 1,
   },
-  h1: {
-    color: MouhTheme.text,
-    fontFamily: MouhFonts.extrabold,
-    fontSize: 34,
-    letterSpacing: -1.1,
+  content: {
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 24,
+    gap: 16,
   },
-  sub: {
-    color: MouhTheme.muted,
-    fontFamily: MouhFonts.regular,
-    fontSize: 13,
-    marginTop: 6,
-    lineHeight: 19,
+  section: {
+    gap: 8,
   },
   sectionLabel: {
-    color: MouhTheme.mutedDim,
-    fontFamily: MouhFonts.bold,
-    fontSize: 9,
-    letterSpacing: 1.5,
-    marginHorizontal: 36,
-    marginBottom: 8,
+    color: NexosTheme.onSurfaceVariant,
+    fontFamily: NexosFonts.medium,
+    fontSize: 12,
+    lineHeight: 16,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    paddingHorizontal: 4,
+  },
+  card: {
+    backgroundColor: NexosTheme.surfaceContainer,
+    borderWidth: 1,
+    borderColor: NexosTheme.outlineVariant,
+    borderRadius: 24,
+    padding: 12,
+    gap: 12,
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  iconBadge: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: NexosTheme.primaryContainer,
+    flexShrink: 0,
+  },
+  headerText: {
+    flex: 1,
+    minWidth: 0,
+  },
+  cardTitle: {
+    color: NexosTheme.onSurface,
+    fontFamily: NexosFonts.display,
+    fontSize: 14,
+    lineHeight: 20,
+    letterSpacing: 0.1,
+  },
+  cardSubtitle: {
+    color: NexosTheme.onSurfaceVariant,
+    fontFamily: NexosFonts.body,
+    fontSize: 12,
+    lineHeight: 16,
+    letterSpacing: 0.2,
+  },
+  optionsRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  optionButton: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 8,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  optionButtonActive: {
+    backgroundColor: NexosTheme.primaryContainer,
+    borderColor: NexosTheme.primary,
+  },
+  optionButtonInactive: {
+    backgroundColor: NexosTheme.surfaceHigh,
+    borderColor: NexosTheme.outlineVariant,
+  },
+  optionText: {
+    fontFamily: NexosFonts.medium,
+    fontSize: 12,
+    lineHeight: 16,
+    letterSpacing: 0.2,
+    textAlign: 'center',
+  },
+  optionTextActive: {
+    color: NexosTheme.onSurface,
+  },
+  optionTextInactive: {
+    color: NexosTheme.onSurfaceVariant,
+  },
+  arabicOptionText: {
+    fontFamily: NexosArabicFonts.medium,
   },
   statusCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    marginHorizontal: 20,
-    marginBottom: 14,
-    paddingLeft: 12,
-    paddingRight: 6,
-    paddingVertical: 10,
-    borderRadius: 20,
+    gap: 12,
+    padding: 12,
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: MouhTheme.line,
-    backgroundColor: 'rgba(18, 11, 30, 0.78)',
+    borderColor: NexosTheme.outlineVariant,
+    backgroundColor: NexosTheme.surfaceContainer,
   },
-  statusIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(74, 222, 128, 0.12)',
-    borderWidth: 1,
-    borderColor: 'rgba(134, 239, 172, 0.22)',
+  statusText: {
+    flex: 1,
+    minWidth: 0,
   },
-  modelIcon: {
-    backgroundColor: 'rgba(139, 92, 246, 0.16)',
-    borderColor: 'rgba(196, 181, 253, 0.22)',
-  },
-  statusText: { flex: 1 },
   statusTitle: {
-    color: MouhTheme.text,
-    fontFamily: MouhFonts.bold,
+    color: NexosTheme.onSurface,
+    fontFamily: NexosFonts.display,
     fontSize: 14,
+    lineHeight: 20,
+    letterSpacing: 0.1,
   },
   statusValue: {
-    marginTop: 2,
-    color: MouhTheme.muted,
-    fontFamily: MouhFonts.medium,
-    fontSize: 11.5,
+    color: NexosTheme.onSurfaceVariant,
+    fontFamily: NexosFonts.body,
+    fontSize: 12,
+    lineHeight: 16,
+    letterSpacing: 0.2,
+  },
+  keyValue: {
+    fontFamily: NexosFonts.monoMedium,
+    fontSize: 12,
+    lineHeight: 18,
+    letterSpacing: 0,
   },
   changeButton: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
     borderRadius: 12,
   },
+  changePressed: {
+    backgroundColor: NexosTheme.surfaceHigh,
+  },
   changeText: {
-    color: MouhTheme.violetSoft,
-    fontFamily: MouhFonts.semibold,
+    color: NexosTheme.primary,
+    fontFamily: NexosFonts.medium,
     fontSize: 12,
+    lineHeight: 16,
+    letterSpacing: 0.2,
   },
-  removeButton: {
+  roundButton: {
     width: 32,
     height: 32,
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: NexosTheme.surfaceHigh,
+    flexShrink: 0,
   },
-  chevronButton: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
+  cardPressed: {
+    backgroundColor: NexosTheme.surfaceHigh,
   },
-  pressed: { opacity: 0.75 },
+  pressed: {
+    opacity: 0.75,
+  },
   noteCard: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     gap: 8,
-    marginHorizontal: 20,
-    marginTop: 4,
     padding: 12,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: MouhTheme.line,
-    backgroundColor: 'rgba(255, 255, 255, 0.03)',
+    borderColor: NexosTheme.outlineVariant,
+    backgroundColor: NexosTheme.surfaceLow,
   },
   noteText: {
     flex: 1,
-    color: MouhTheme.mutedDim,
-    fontFamily: MouhFonts.regular,
-    fontSize: 11,
-    lineHeight: 16,
-  },
-  modalRoot: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  modalBackdrop: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    backgroundColor: 'rgba(4, 2, 8, 0.68)',
-  },
-  modalSheet: {
-    height: '78%',
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    borderWidth: 1,
-    borderColor: MouhTheme.lineStrong,
-    backgroundColor: '#150D23',
-    paddingHorizontal: 16,
-    paddingTop: 10,
-  },
-  modalHandle: {
-    alignSelf: 'center',
-    width: 38,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: 'rgba(255, 255, 255, 0.18)',
-    marginBottom: 10,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 10,
-  },
-  modalTitleWrap: { flex: 1 },
-  modalTitle: {
-    color: MouhTheme.text,
-    fontFamily: MouhFonts.bold,
-    fontSize: 18,
-  },
-  modalSubtitle: {
-    color: MouhTheme.muted,
-    fontFamily: MouhFonts.regular,
-    fontSize: 11.5,
-    marginTop: 2,
-  },
-  modalCloseButton: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    borderWidth: 1,
-    borderColor: MouhTheme.line,
-  },
-  searchInput: {
-    paddingVertical: 10,
-    marginBottom: 8,
-  },
-  loadingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 4,
-  },
-  loadingText: {
-    color: MouhTheme.muted,
-    fontFamily: MouhFonts.medium,
+    color: NexosTheme.onSurfaceVariant,
+    fontFamily: NexosFonts.body,
     fontSize: 12,
-  },
-  errorBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 8,
-    padding: 10,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(248, 113, 113, 0.35)',
-    backgroundColor: 'rgba(239, 68, 68, 0.12)',
-  },
-  errorText: {
-    flex: 1,
-    color: '#FCA5A5',
-    fontFamily: MouhFonts.medium,
-    fontSize: 11.5,
     lineHeight: 16,
-  },
-  retryButton: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: 'rgba(196, 181, 253, 0.25)',
-    backgroundColor: 'rgba(139, 92, 246, 0.22)',
-  },
-  retryText: {
-    color: MouhTheme.violetSoft,
-    fontFamily: MouhFonts.semibold,
-    fontSize: 11.5,
-  },
-  modelList: { flex: 1 },
-  modelListContent: { paddingBottom: 8 },
-  modelOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 10,
-    marginBottom: 6,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: 'transparent',
-  },
-  modelOptionActive: {
-    backgroundColor: 'rgba(139, 92, 246, 0.16)',
-    borderColor: 'rgba(196, 181, 253, 0.30)',
-  },
-  modelOptionIcon: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-  },
-  modelOptionText: { flex: 1 },
-  modelOptionName: {
-    color: MouhTheme.text,
-    fontFamily: MouhFonts.semibold,
-    fontSize: 13,
-  },
-  modelOptionId: {
-    color: MouhTheme.muted,
-    fontFamily: MouhFonts.regular,
-    fontSize: 10.5,
-    marginTop: 2,
-  },
-  emptyModelsText: {
-    color: MouhTheme.muted,
-    fontFamily: MouhFonts.regular,
-    fontSize: 12,
-    textAlign: 'center',
-    paddingVertical: 18,
-  },
-  modalHint: {
-    color: MouhTheme.mutedDim,
-    fontFamily: MouhFonts.regular,
-    fontSize: 10,
-    lineHeight: 14,
-    textAlign: 'center',
-    paddingTop: 6,
+    letterSpacing: 0.2,
   },
 });

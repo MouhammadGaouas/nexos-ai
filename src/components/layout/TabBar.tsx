@@ -1,28 +1,27 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import type { ComponentProps } from 'react';
+import { Pressable, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { MouhFonts, MouhTheme } from '@/constants/mouh-theme';
+import { AppText } from '@/components/ui/AppText';
+import { NexosFonts, NexosTheme } from '@/constants/nexos-theme';
+import { useLanguage } from '@/i18n/LanguageProvider';
+import { type TranslationKey } from '@/i18n/translations';
 import { type TabName } from '@/types';
 
-type IoniconName = ComponentProps<typeof Ionicons>['name'];
+type MaterialIconName = ComponentProps<typeof MaterialIcons>['name'];
 
 type TabItem = {
   name: TabName;
-  label: string;
-  icon: IoniconName;
-  activeIcon: IoniconName;
+  labelKey: TranslationKey;
+  icon: MaterialIconName;
 };
 
 const TABS: TabItem[] = [
-  { name: 'Home', label: 'Home', icon: 'home-outline', activeIcon: 'home' },
-  { name: 'Chat', label: 'Chat', icon: 'chatbubble-ellipses-outline', activeIcon: 'chatbubble-ellipses' },
-  { name: 'Tasks', label: 'Tasks', icon: 'checkmark-circle-outline', activeIcon: 'checkmark-circle' },
-  { name: 'Goals', label: 'Goals', icon: 'flag-outline', activeIcon: 'flag' },
-  { name: 'Memory', label: 'Memory', icon: 'sparkles-outline', activeIcon: 'sparkles' },
-  { name: 'Settings', label: 'Settings', icon: 'settings-outline', activeIcon: 'settings' },
+  { name: 'Home', labelKey: 'tabs.home', icon: 'home' },
+  { name: 'Chat', labelKey: 'tabs.chat', icon: 'chat-bubble' },
+  { name: 'Memory', labelKey: 'tabs.memory', icon: 'auto-awesome' },
+  { name: 'Settings', labelKey: 'tabs.settings', icon: 'settings' },
 ];
 
 type TabBarProps = {
@@ -35,41 +34,43 @@ type TabBarProps = {
 
 export function TabBar({ activeTab, onTabPress, style, tabItemStyle, tabTextStyle }: TabBarProps) {
   const insets = useSafeAreaInsets();
+  const { t, isRtl } = useLanguage();
 
   return (
     <View style={[styles.wrapper, { paddingBottom: Math.max(insets.bottom, 12) }]}>
       <View style={[styles.container, style]}>
-        <LinearGradient
-          colors={['rgba(38, 24, 60, 0.94)', 'rgba(16, 10, 26, 0.97)']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={StyleSheet.absoluteFill}
-        />
-        <LinearGradient
-          colors={['rgba(255, 255, 255, 0.10)', 'rgba(255, 255, 255, 0)']}
-          start={{ x: 0.5, y: 0 }}
-          end={{ x: 0.5, y: 1 }}
-          style={styles.sheen}
-        />
         {TABS.map(tab => {
           const active = activeTab === tab.name;
+          const label = t(tab.labelKey);
           return (
             <Pressable
               key={tab.name}
               testID={`tab-${tab.name.toLowerCase()}`}
               accessibilityRole="button"
-              accessibilityLabel={tab.label}
+              accessibilityLabel={label}
               accessibilityState={{ selected: active }}
               onPress={() => onTabPress(tab.name)}
-              style={[styles.tabItem, active && styles.tabItemActive, tabItemStyle]}>
-              <Ionicons
-                name={active ? tab.activeIcon : tab.icon}
-                size={16}
-                color={active ? MouhTheme.violetSoft : MouhTheme.mutedDim}
+              style={({ pressed }) => [
+                styles.tabItem,
+                active && styles.tabItemActive,
+                pressed && !active && styles.tabItemPressed,
+                tabItemStyle,
+              ]}>
+              <MaterialIcons
+                name={tab.icon}
+                size={18}
+                color={active ? NexosTheme.primary : NexosTheme.onSurfaceVariant}
               />
-              <Text numberOfLines={1} style={[styles.tabText, active && styles.tabTextActive, tabTextStyle]}>
-                {tab.label}
-              </Text>
+              <AppText
+                numberOfLines={1}
+                style={[
+                  styles.tabText,
+                  isRtl && styles.tabTextRtl,
+                  active && styles.tabTextActive,
+                  tabTextStyle,
+                ]}>
+                {label}
+              </AppText>
             </Pressable>
           );
         })}
@@ -81,56 +82,53 @@ export function TabBar({ activeTab, onTabPress, style, tabItemStyle, tabTextStyl
 const styles = StyleSheet.create({
   wrapper: {
     paddingHorizontal: 12,
-    paddingTop: 6,
+    paddingTop: 8,
+    backgroundColor: NexosTheme.surface,
   },
   container: {
+    width: '100%',
+    maxWidth: 448,
+    alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 4,
+    padding: 4,
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: MouhTheme.lineStrong,
-    padding: 6,
-    overflow: 'hidden',
-    shadowColor: '#000000',
-    shadowOpacity: 0.45,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 14,
-  },
-  sheen: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: '48%',
+    borderColor: NexosTheme.outlineVariant,
+    backgroundColor: NexosTheme.surfaceContainer,
   },
   tabItem: {
     flex: 1,
+    minWidth: 0,
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 3,
-    paddingVertical: 7,
-    paddingHorizontal: 2,
-    borderRadius: 18,
+    gap: 4,
+    paddingVertical: 4,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: 'transparent',
   },
   tabItemActive: {
-    backgroundColor: 'rgba(139, 92, 246, 0.22)',
-    borderColor: 'rgba(196, 181, 253, 0.30)',
-    shadowColor: '#8B5CF6',
-    shadowOpacity: 0.35,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
+    backgroundColor: NexosTheme.primaryContainer,
+    borderColor: NexosTheme.primary,
+  },
+  tabItemPressed: {
+    opacity: 0.65,
   },
   tabText: {
-    color: MouhTheme.mutedDim,
-    fontFamily: MouhFonts.semibold,
-    fontSize: 9,
-    letterSpacing: 0,
+    color: NexosTheme.onSurfaceVariant,
+    fontFamily: NexosFonts.medium,
+    fontSize: 12,
+    lineHeight: 16,
+    letterSpacing: 0.2,
+    textAlign: 'center',
+  },
+  tabTextRtl: {
+    fontSize: 11,
   },
   tabTextActive: {
-    color: MouhTheme.text,
+    color: NexosTheme.onPrimaryContainer,
   },
 });

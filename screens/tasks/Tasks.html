@@ -1,0 +1,297 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tasks — Nexos AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="d9d64bd28f6ebff9===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#8B8DFF',
+        'on-primary': '#0B0C18',
+        'primary-container': '#25274D',
+        'on-primary-container': '#E1E2FF',
+        'secondary': '#25283B',
+        'on-secondary': '#F1F2F8',
+        'surface': '#0D0E14',
+        'surface-container-low': '#12131C',
+        'surface-container': '#171924',
+        'surface-container-high': '#25283B',
+        'surface-container-highest': '#2E3145',
+        'on-surface': '#F1F2F8',
+        'on-surface-variant': '#A6A9C2',
+        'outline': '#76788F',
+        'outline-variant': '#2E3145',
+        'error': '#FF8887',
+        'on-error': '#410006',
+        'success': '#3CBEAC',
+        'on-success': '#00201C',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Crimson Pro"', 'sans-serif'],
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'title': ['"Crimson Pro"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'code': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'code-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'code-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-screen w-full max-w-md mx-auto bg-surface flex flex-col relative">
+
+    <main class="flex-1 px-page-margin pt-gutter-lg pb-28 flex flex-col gap-gutter-lg">
+
+      <!-- Heading Block -->
+      <header class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-sm uppercase tracking-wider text-primary" data-design-text-token="label-sm">GET THINGS DONE</span>
+        <h1 class="font-display text-display-md-mobile text-on-surface" data-design-text-token="display-md-mobile">Tasks</h1>
+        <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Keep your next actions clear and manageable.</p>
+      </header>
+
+      <!-- Add-Task Row -->
+      <form id="add-task-form" class="flex items-center gap-gutter-sm">
+        <label class="flex-1">
+          <span class="sr-only font-label text-label-sm" data-design-text-token="label-sm">Add a task</span>
+          <input id="task-input" type="text" placeholder="Add a task..." class="w-full h-12 rounded-lg bg-surface-container border border-outline-variant text-on-surface placeholder-on-surface-variant font-body text-body-md px-gutter-lg focus:border-primary focus:ring-1 focus:ring-primary">
+        </label>
+        <button type="submit" aria-label="Add task" class="shrink-0 w-12 h-12 rounded-lg bg-primary text-on-primary flex items-center justify-center hover:opacity-90 active:scale-95 transition-transform duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">add</span>
+        </button>
+      </form>
+
+      <!-- Count Label -->
+      <div class="flex flex-col gap-gutter-sm">
+        <span id="task-count" class="font-label text-label-sm uppercase tracking-wider text-on-surface-variant px-gutter-xs tabular-nums" data-design-text-token="label-sm">1 COMPLETED · 3 LEFT</span>
+
+        <!-- Task List Card -->
+        <section id="task-list" class="bg-surface-container border border-outline-variant rounded-xl px-gutter-lg flex flex-col divide-y divide-outline-variant">
+
+          <div class="task-item py-gutter-md flex items-center gap-gutter-md" data-done="true">
+            <button type="button" aria-label="Toggle task" class="task-toggle w-6 h-6 rounded-sm bg-primary border border-primary text-on-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">check</span>
+            </button>
+            <span class="task-title flex-1 font-body text-body-md text-on-surface-variant line-through" data-design-text-token="body-md">Wire debounce into search bar</span>
+            <button type="button" aria-label="Delete task" class="task-delete w-7 h-7 rounded-full text-on-surface-variant hover:text-error flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true">more_horiz</span>
+            </button>
+          </div>
+
+          <div class="task-item py-gutter-md flex items-center gap-gutter-md" data-done="false">
+            <button type="button" aria-label="Toggle task" class="task-toggle w-6 h-6 rounded-sm bg-surface-container-low border border-outline text-transparent flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">check</span>
+            </button>
+            <span class="task-title flex-1 font-body text-body-md text-on-surface" data-design-text-token="body-md">Review pull request #142</span>
+            <button type="button" aria-label="Delete task" class="task-delete w-7 h-7 rounded-full text-on-surface-variant hover:text-error flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true">more_horiz</span>
+            </button>
+          </div>
+
+          <div class="task-item py-gutter-md flex items-center gap-gutter-md" data-done="false">
+            <button type="button" aria-label="Toggle task" class="task-toggle w-6 h-6 rounded-sm bg-surface-container-low border border-outline text-transparent flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">check</span>
+            </button>
+            <span class="task-title flex-1 font-body text-body-md text-on-surface" data-design-text-token="body-md">Prepare 3-minute sprint demo</span>
+            <button type="button" aria-label="Delete task" class="task-delete w-7 h-7 rounded-full text-on-surface-variant hover:text-error flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true">more_horiz</span>
+            </button>
+          </div>
+
+          <div class="task-item py-gutter-md flex items-center gap-gutter-md" data-done="false">
+            <button type="button" aria-label="Toggle task" class="task-toggle w-6 h-6 rounded-sm bg-surface-container-low border border-outline text-transparent flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">check</span>
+            </button>
+            <span class="task-title flex-1 font-body text-body-md text-on-surface" data-design-text-token="body-md">Book dentist appointment for Friday</span>
+            <button type="button" aria-label="Delete task" class="task-delete w-7 h-7 rounded-full text-on-surface-variant hover:text-error flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true">more_horiz</span>
+            </button>
+          </div>
+
+        </section>
+
+        <p id="task-empty" hidden class="font-body text-body-md text-on-surface-variant text-center py-gutter-xl" data-design-text-token="body-md">
+          No tasks yet. Add one small next step.
+        </p>
+      </div>
+
+    </main>
+
+    <!-- Floating 6-Tab Bottom Bar -->
+    <nav aria-label="Primary navigation" class="fixed bottom-3 inset-x-0 max-w-md mx-auto px-gutter-md z-30">
+      <div class="bg-surface-container border border-outline-variant rounded-xl p-gutter-xs grid grid-cols-6 gap-gutter-xs">
+        <a href="../home/Home.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">home</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Home</span>
+        </a>
+        <a href="../chat/Chat.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">chat_bubble</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Chat</span>
+        </a>
+        <a href="../tasks/Tasks.html" aria-current="page" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded-lg bg-primary-container border border-primary text-primary">
+          <span class="material-symbols-outlined text-body-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
+          <span class="font-label text-label-sm text-on-primary-container" data-design-text-token="label-sm">Tasks</span>
+        </a>
+        <a href="../goals/Goals.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">flag</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Goals</span>
+        </a>
+        <a href="../memory/Memory.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">auto_awesome</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Memory</span>
+        </a>
+        <a href="../settings/Settings.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">settings</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Settings</span>
+        </a>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      var list = document.getElementById('task-list');
+      var countEl = document.getElementById('task-count');
+      var emptyEl = document.getElementById('task-empty');
+      var form = document.getElementById('add-task-form');
+      var input = document.getElementById('task-input');
+
+      function refreshCount() {
+        var items = list.querySelectorAll('.task-item');
+        var done = 0;
+        items.forEach(function (el) {
+          if (el.getAttribute('data-done') === 'true') done++;
+        });
+        var left = items.length - done;
+        countEl.textContent = done + ' COMPLETED · ' + left + ' LEFT';
+        if (items.length === 0) {
+          list.hidden = true;
+          emptyEl.hidden = false;
+        } else {
+          list.hidden = false;
+          emptyEl.hidden = true;
+        }
+      }
+
+      function bindItem(item) {
+        var toggle = item.querySelector('.task-toggle');
+        var title = item.querySelector('.task-title');
+        var del = item.querySelector('.task-delete');
+
+        toggle.addEventListener('click', function () {
+          var isDone = item.getAttribute('data-done') === 'true';
+          if (isDone) {
+            item.setAttribute('data-done', 'false');
+            toggle.className = 'task-toggle w-6 h-6 rounded-sm bg-surface-container-low border border-outline text-transparent flex items-center justify-center shrink-0';
+            title.className = 'task-title flex-1 font-body text-body-md text-on-surface';
+          } else {
+            item.setAttribute('data-done', 'true');
+            toggle.className = 'task-toggle w-6 h-6 rounded-sm bg-primary border border-primary text-on-primary flex items-center justify-center shrink-0';
+            title.className = 'task-title flex-1 font-body text-body-md text-on-surface-variant line-through';
+          }
+          refreshCount();
+        });
+
+        del.addEventListener('click', function () {
+          item.remove();
+          refreshCount();
+        });
+      }
+
+      list.querySelectorAll('.task-item').forEach(bindItem);
+
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var val = input.value.trim();
+        if (!val) return;
+        var item = document.createElement('div');
+        item.className = 'task-item py-gutter-md flex items-center gap-gutter-md';
+        item.setAttribute('data-done', 'false');
+        item.innerHTML =
+          '<button type="button" aria-label="Toggle task" class="task-toggle w-6 h-6 rounded-sm bg-surface-container-low border border-outline text-transparent flex items-center justify-center shrink-0">' +
+          '<span class="material-symbols-outlined text-body-md" aria-hidden="true">check</span></button>' +
+          '<span class="task-title flex-1 font-body text-body-md text-on-surface" data-design-text-token="body-md"></span>' +
+          '<button type="button" aria-label="Delete task" class="task-delete w-7 h-7 rounded-full text-on-surface-variant hover:text-error flex items-center justify-center shrink-0">' +
+          '<span class="material-symbols-outlined text-body-lg" aria-hidden="true">more_horiz</span></button>';
+        item.querySelector('.task-title').textContent = val;
+        list.prepend(item);
+        bindItem(item);
+        input.value = '';
+        refreshCount();
+      });
+    })();
+  </script>
+
+
+</body></html>

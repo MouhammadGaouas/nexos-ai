@@ -1,93 +1,155 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useRef } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
 
-import { MouhFonts, MouhTheme } from '@/constants/mouh-theme';
-import { type ChatMessage } from '@/types';
+import { AppText } from '@/components/ui/AppText';
 import { Input } from '@/components/ui/Input';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { NexosFonts, NexosTheme } from '@/constants/nexos-theme';
+import { ChatHistorySheet } from '@/features/chat/components/ChatHistorySheet';
 import { MarkdownMessage } from '@/features/chat/components/MarkdownMessage';
+import { ModelPickerSheet } from '@/features/chat/components/ModelPickerSheet';
+import { useModelOptions } from '@/features/chat/hooks/useModelOptions';
+import { useLanguage } from '@/i18n/LanguageProvider';
 import { DEFAULT_OPENROUTER_MODEL } from '@/services/ai/aiClient';
+import { DEFAULT_GEMINI_MODEL } from '@/services/ai/geminiClient';
+import {
+  type AiProvider,
+  type ChatMessage,
+  type ConversationSummary,
+} from '@/types';
 
 type ChatScreenProps = {
   messages: ChatMessage[];
+  conversations: ConversationSummary[];
+  activeConversationId: string | null;
   draft: string;
   selectedModel: string;
+  provider?: AiProvider;
+  apiKey: string | null;
   isSending: boolean;
+  isLoadingConversation?: boolean;
   error?: string | null;
   onStartNewChat: () => void;
+  onOpenConversation: (conversationId: string) => void;
+  onDeleteConversation: (conversationId: string) => void;
   onDraftChange: (text: string) => void;
   onSendMessage: () => void;
+  onSelectModel: (modelId: string) => void;
 };
 
 export function ChatScreen({
   messages,
+  conversations,
+  activeConversationId,
   draft,
   selectedModel,
+  provider = 'openrouter',
+  apiKey,
   isSending,
+  isLoadingConversation = false,
   error,
   onStartNewChat,
+  onOpenConversation,
+  onDeleteConversation,
   onDraftChange,
   onSendMessage,
+  onSelectModel,
 }: ChatScreenProps) {
+  const { t } = useLanguage();
   const flatListRef = useRef<FlatList>(null);
-  const canSend = draft.trim().length > 0 && !isSending;
+  const [modelPickerVisible, setModelPickerVisible] = useState(false);
+  const [historyVisible, setHistoryVisible] = useState(false);
+  const [listResetKey, setListResetKey] = useState(0);
+  const {
+    models,
+    loading: modelsLoading,
+    error: modelsError,
+    reload: reloadModels,
+  } = useModelOptions({ apiKey, provider, autoLoad: false });
+  const canSend = draft.trim().length > 0 && !isSending && !isLoadingConversation;
+  const defaultModelId =
+    provider === 'gemini' ? DEFAULT_GEMINI_MODEL : DEFAULT_OPENROUTER_MODEL;
   const modelLabel =
-    selectedModel === DEFAULT_OPENROUTER_MODEL ? 'Auto (Free router)' : selectedModel;
+    selectedModel === defaultModelId
+      ? provider === 'gemini'
+        ? t('chat.geminiDefaultModelName')
+        : t('chat.autoModelName')
+      : (models.find(model => model.id === selectedModel)?.name ?? selectedModel);
 
   useEffect(() => {
-    flatListRef.current?.scrollToEnd({ animated: true });
-  }, [messages]);
+    const frame = requestAnimationFrame(() => {
+      flatListRef.current?.scrollToEnd({ animated: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [messages, isSending, error, listResetKey]);
 
   const renderItem = ({ item }: { item: ChatMessage }) => {
     const isUser = item.role === 'user';
+    if (isUser) {
+      return (
+        <View style={styles.userRow}>
+          <View style={styles.userBubble}>
+            <AppText style={styles.userRole}>{t('chat.userRole')}</AppText>
+            <MarkdownMessage text={item.text} size="md" />
+          </View>
+        </View>
+      );
+    }
+
     return (
-      <View
-        key={item.id}
-        style={[styles.bubble, isUser ? styles.userBubble : styles.aiBubble]}>
-        {isUser && (
-          <LinearGradient
-            colors={['#7C3AED', '#9333EA', '#A855F7']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={StyleSheet.absoluteFill}
-          />
-        )}
-        <Text style={[styles.bubbleRole, isUser && styles.userRole]}>
-          {isUser ? 'YOU' : 'MOUH AI'}
-        </Text>
-        <MarkdownMessage text={item.text} />
+      <View style={styles.aiRow}>
+        <View style={styles.aiArticle}>
+          <View style={styles.aiHeader}>
+            <MaterialIcons name="auto-awesome" size={14} color={NexosTheme.primary} />
+            <AppText style={styles.aiRole}>{t('chat.aiLabel')}</AppText>
+          </View>
+          <MarkdownMessage text={item.text} size="lg" />
+        </View>
       </View>
     );
   };
 
+  const openModelPicker = () => {
+    setModelPickerVisible(true);
+    if (apiKey && models.length === 0 && !modelsLoading) {
+      reloadModels().catch(() => {});
+    }
+  };
+
+  const closeModelPicker = () => {
+    setModelPickerVisible(false);
+  };
+
+  const handleSelectConversation = (conversationId: string) => {
+    setHistoryVisible(false);
+    setListResetKey(key => key + 1);
+    onOpenConversation(conversationId);
+  };
+
   const renderFooter = () => (
-    <View style={styles.footerSpacer}>
-      {isSending && (
-        <View testID="chat-typing" style={[styles.bubble, styles.aiBubble]}>
-          <Text style={styles.bubbleRole}>MOUH AI</Text>
+    <View style={styles.footer}>
+      {isSending ? (
+        <View testID="chat-typing" style={styles.aiArticle}>
+          <View style={styles.aiHeader}>
+            <MaterialIcons name="auto-awesome" size={14} color={NexosTheme.primary} />
+            <AppText style={styles.aiRole}>{t('chat.aiLabel')}</AppText>
+          </View>
           <View style={styles.typingRow}>
-            <ActivityIndicator size="small" color={MouhTheme.violetSoft} />
-            <Text style={styles.typingText}>Mouh AI is thinking…</Text>
+            <ActivityIndicator size="small" color={NexosTheme.primary} />
+            <AppText style={styles.typingText}>{t('chat.thinking')}</AppText>
           </View>
         </View>
-      )}
+      ) : null}
       {error ? (
         <View testID="chat-error" accessibilityRole="alert" style={styles.errorBanner}>
-          <Ionicons
-            name="alert-circle-outline"
+          <MaterialIcons
+            name="error-outline"
             size={16}
-            color="#FCA5A5"
+            color={NexosTheme.error}
             style={styles.errorIcon}
           />
-          <Text style={styles.errorText}>{error}</Text>
+          <AppText style={styles.errorText}>{error}</AppText>
         </View>
       ) : null}
     </View>
@@ -95,32 +157,54 @@ export function ChatScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.chatHeading}>
-        <View style={styles.headerRow}>
-          <View style={styles.headerText}>
-            <Text style={styles.eyebrow}>MOUH AI</Text>
-            <Text style={styles.h1}>Let&apos;s talk.</Text>
-            <Text style={styles.sub}>Think out loud. Plan. Reflect.</Text>
-          </View>
-          <Pressable
-            testID="chat-new"
-            accessibilityRole="button"
-            accessibilityLabel="Start new chat"
-            accessibilityState={{ disabled: isSending }}
-            disabled={isSending}
-            onPress={onStartNewChat}
-            style={({ pressed }) => [
-              styles.newChatButton,
-              isSending && styles.newChatDisabled,
-              pressed && !isSending && styles.newChatPressed,
-            ]}>
-            <Ionicons name="create-outline" size={15} color={MouhTheme.violetSoft} />
-            <Text style={styles.newChatText}>New chat</Text>
-          </Pressable>
-        </View>
+      <View style={styles.headerArea}>
+        <PageHeader
+          eyebrow={t('chat.aiLabel')}
+          title={t('chat.headingTitle')}
+          subtitle={t('chat.headingSubtitle')}
+          right={
+            <View style={styles.headerActions}>
+              <Pressable
+                testID="chat-history"
+                accessibilityRole="button"
+                accessibilityLabel={t('chat.historyA11y')}
+                accessibilityState={{ disabled: isSending }}
+                disabled={isSending}
+                onPress={() => setHistoryVisible(true)}
+                style={({ pressed }) => [
+                  styles.headerButton,
+                  isSending && styles.headerButtonDisabled,
+                  pressed && !isSending && styles.headerButtonPressed,
+                ]}>
+                <MaterialIcons name="history" size={14} color={NexosTheme.primary} />
+                <AppText numberOfLines={1} style={styles.headerButtonText}>
+                  {t('chat.history')}
+                </AppText>
+              </Pressable>
+              <Pressable
+                testID="chat-new"
+                accessibilityRole="button"
+                accessibilityLabel={t('chat.newChatA11y')}
+                accessibilityState={{ disabled: isSending }}
+                disabled={isSending}
+                onPress={onStartNewChat}
+                style={({ pressed }) => [
+                  styles.headerButton,
+                  isSending && styles.headerButtonDisabled,
+                  pressed && !isSending && styles.headerButtonPressed,
+                ]}>
+                <MaterialIcons name="edit-square" size={14} color={NexosTheme.primary} />
+                <AppText numberOfLines={1} style={styles.headerButtonText}>
+                  {t('chat.newChat')}
+                </AppText>
+              </Pressable>
+            </View>
+          }
+        />
       </View>
 
       <FlatList
+        key={`${activeConversationId ?? 'new'}-${listResetKey}`}
         ref={flatListRef}
         style={styles.messages}
         data={messages}
@@ -129,25 +213,48 @@ export function ChatScreen({
         contentContainerStyle={styles.chatMessages}
         renderItem={renderItem}
         keyExtractor={item => item.id}
+        ListEmptyComponent={
+          isLoadingConversation ? (
+            <View style={styles.loadingState}>
+              <ActivityIndicator size="small" color={NexosTheme.primary} />
+              <AppText style={styles.loadingText}>
+                {t('chat.loadingConversation')}
+              </AppText>
+            </View>
+          ) : undefined
+        }
         ListFooterComponent={renderFooter}
       />
 
       <View style={styles.composerArea}>
-        <Text style={styles.modelLabel} numberOfLines={1}>
-          Model · {modelLabel}
-        </Text>
+        <Pressable
+          testID="chat-model-pill"
+          accessibilityRole="button"
+          accessibilityLabel={t('settings.changeModelA11y', { model: modelLabel })}
+          onPress={openModelPicker}
+          style={({ pressed }) => [styles.modelPill, pressed && styles.modelPillPressed]}>
+          <MaterialIcons name="auto-awesome" size={16} color={NexosTheme.primary} />
+          <AppText style={styles.modelPillText} numberOfLines={1}>
+            {modelLabel}
+          </AppText>
+          <MaterialIcons
+            name="keyboard-arrow-down"
+            size={18}
+            color={NexosTheme.onSurfaceVariant}
+          />
+        </Pressable>
         <View style={styles.chatComposer}>
           <Input
             value={draft}
             onChangeText={onDraftChange}
-            placeholder="Message Mouh AI..."
+            placeholder={t('chat.placeholder')}
             multiline
             style={styles.chatInput}
           />
           <Pressable
             testID="chat-send"
             accessibilityRole="button"
-            accessibilityLabel="Send message"
+            accessibilityLabel={t('chat.sendA11y')}
             accessibilityState={{ disabled: !canSend, busy: isSending }}
             disabled={!canSend}
             onPress={onSendMessage}
@@ -156,115 +263,140 @@ export function ChatScreen({
               !canSend && styles.sendDisabled,
               pressed && canSend && styles.sendPressed,
             ]}>
-            <LinearGradient
-              colors={['#7C3AED', '#A855F7', '#D946EF']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={StyleSheet.absoluteFill}
-            />
-            <Ionicons name="arrow-up" size={20} color={MouhTheme.text} />
+            <MaterialIcons name="arrow-upward" size={20} color={NexosTheme.onPrimary} />
           </Pressable>
         </View>
+        <AppText style={styles.disclaimer}>{t('chat.disclaimer')}</AppText>
       </View>
-
-      <Text style={styles.disclaimer}>
-        Mouh AI can make mistakes. Double-check important details.
-      </Text>
+      <ModelPickerSheet
+        visible={modelPickerVisible}
+        provider={provider}
+        apiKey={apiKey}
+        selectedModel={selectedModel}
+        models={models}
+        loading={modelsLoading}
+        error={modelsError}
+        onRetry={() => reloadModels().catch(() => {})}
+        onSelectModel={onSelectModel}
+        onClose={closeModelPicker}
+        testIDPrefix="chat-model"
+      />
+      <ChatHistorySheet
+        visible={historyVisible}
+        conversations={conversations}
+        activeConversationId={activeConversationId}
+        onSelectConversation={handleSelectConversation}
+        onDeleteConversation={onDeleteConversation}
+        onClose={() => setHistoryVisible(false)}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  chatHeading: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 16 },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  headerText: {
+  container: {
     flex: 1,
+    backgroundColor: NexosTheme.surface,
   },
-  newChatButton: {
+  headerArea: {
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 12,
+  },
+  headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    height: 34,
-    paddingHorizontal: 11,
-    marginTop: 6,
-    borderRadius: 17,
-    borderWidth: 1,
-    borderColor: MouhTheme.lineStrong,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    gap: 8,
   },
-  newChatDisabled: {
+  headerButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 9999,
+    backgroundColor: NexosTheme.surfaceHigh,
+    borderWidth: 1,
+    borderColor: NexosTheme.outlineVariant,
+  },
+  headerButtonDisabled: {
     opacity: 0.45,
   },
-  newChatPressed: {
-    backgroundColor: 'rgba(196, 181, 253, 0.14)',
+  headerButtonPressed: {
+    backgroundColor: NexosTheme.surfaceHighest,
   },
-  newChatText: {
-    color: MouhTheme.violetSoft,
-    fontFamily: MouhFonts.semibold,
+  headerButtonText: {
+    color: NexosTheme.onSurface,
+    fontFamily: NexosFonts.medium,
     fontSize: 12,
+    lineHeight: 16,
+    letterSpacing: 0.2,
   },
-  eyebrow: {
-    color: MouhTheme.violetSoft,
-    fontFamily: MouhFonts.bold,
-    fontSize: 9,
-    letterSpacing: 1.8,
-    marginBottom: 6,
+  messages: {
+    flex: 1,
   },
-  h1: {
-    color: MouhTheme.text,
-    fontFamily: MouhFonts.extrabold,
-    fontSize: 34,
-    letterSpacing: -1.1,
+  loadingState: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 24,
   },
-  sub: {
-    color: MouhTheme.muted,
-    fontFamily: MouhFonts.regular,
-    fontSize: 13,
-    marginTop: 6,
-    lineHeight: 19,
+  loadingText: {
+    color: NexosTheme.onSurfaceVariant,
+    fontFamily: NexosFonts.body,
+    fontSize: 14,
+    lineHeight: 21,
   },
-  messages: { flex: 1 },
-  chatMessages: { paddingHorizontal: 20, paddingBottom: 110, gap: 12 },
-  footerSpacer: { paddingBottom: 20 },
-  bubble: {
-    borderRadius: 22,
-    paddingHorizontal: 15,
-    paddingVertical: 12,
-    maxWidth: '86%',
-    borderWidth: 1,
+  chatMessages: {
+    paddingHorizontal: 16,
+    paddingBottom: 16,
+    gap: 12,
+  },
+  footer: {
+    gap: 12,
+  },
+  userRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
   },
   userBubble: {
-    alignSelf: 'flex-end',
-    borderTopRightRadius: 8,
-    borderColor: 'rgba(255, 255, 255, 0.18)',
-    shadowColor: '#8B5CF6',
-    shadowOpacity: 0.35,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 8,
-  },
-  aiBubble: {
-    alignSelf: 'flex-start',
-    borderTopLeftRadius: 8,
-    maxWidth: '92%',
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
-    borderColor: MouhTheme.line,
-  },
-  bubbleRole: {
-    color: MouhTheme.violetSoft,
-    fontFamily: MouhFonts.bold,
-    fontSize: 9,
-    letterSpacing: 1.2,
-    marginBottom: 5,
+    width: '80%',
+    backgroundColor: NexosTheme.secondary,
+    borderRadius: 24,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    gap: 4,
   },
   userRole: {
-    color: 'rgba(255, 255, 255, 0.72)',
+    color: '#F1F2F8BF',
+    fontFamily: NexosFonts.medium,
+    fontSize: 12,
+    lineHeight: 16,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+  },
+  aiRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-start',
+  },
+  aiArticle: {
+    width: '100%',
+    paddingVertical: 8,
+    gap: 12,
+  },
+  aiHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  aiRole: {
+    color: NexosTheme.primary,
+    fontFamily: NexosFonts.medium,
+    fontSize: 12,
+    lineHeight: 16,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
   },
   typingRow: {
     flexDirection: 'row',
@@ -272,92 +404,98 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   typingText: {
-    color: MouhTheme.muted,
-    fontFamily: MouhFonts.medium,
-    fontSize: 13,
-    lineHeight: 19,
+    color: NexosTheme.onSurfaceVariant,
+    fontFamily: NexosFonts.body,
+    fontSize: 14,
+    lineHeight: 21,
   },
   errorBanner: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 8,
-    marginHorizontal: 16,
-    marginBottom: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 14,
+    padding: 12,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: 'rgba(248, 113, 113, 0.35)',
-    backgroundColor: 'rgba(239, 68, 68, 0.12)',
+    borderColor: 'rgba(255, 136, 135, 0.45)',
+    backgroundColor: NexosTheme.surfaceContainer,
   },
   errorIcon: {
-    marginTop: 1,
+    marginTop: 2,
   },
   errorText: {
     flex: 1,
-    color: '#FCA5A5',
-    fontFamily: MouhFonts.medium,
-    fontSize: 12,
-    lineHeight: 17,
+    color: NexosTheme.error,
+    fontFamily: NexosFonts.body,
+    fontSize: 14,
+    lineHeight: 21,
   },
   composerArea: {
     borderTopWidth: 1,
-    borderTopColor: MouhTheme.line,
-    backgroundColor: 'rgba(10, 5, 18, 0.55)',
+    borderTopColor: NexosTheme.outlineVariant,
+    backgroundColor: NexosTheme.surface,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 8,
+    gap: 8,
   },
-  modelLabel: {
-    color: MouhTheme.mutedDim,
-    fontFamily: MouhFonts.medium,
-    fontSize: 10,
-    paddingHorizontal: 20,
-    paddingTop: 7,
-    paddingBottom: 1,
+  modelPill: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    maxWidth: '100%',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 9999,
+    backgroundColor: NexosTheme.surfaceContainer,
+    borderWidth: 1,
+    borderColor: NexosTheme.outlineVariant,
+  },
+  modelPillPressed: {
+    backgroundColor: NexosTheme.surfaceHigh,
+  },
+  modelPillText: {
+    color: NexosTheme.onSurface,
+    fontFamily: NexosFonts.medium,
+    fontSize: 14,
+    lineHeight: 20,
+    letterSpacing: 0.1,
+    flexShrink: 1,
   },
   chatComposer: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    gap: 10,
-    paddingHorizontal: 16,
-    paddingTop: 7,
-    paddingBottom: 8,
+    gap: 8,
   },
   chatInput: {
     flex: 1,
-    borderRadius: 20,
+    borderRadius: 24,
     paddingHorizontal: 16,
-    paddingVertical: 11,
+    paddingVertical: 12,
     textAlignVertical: 'center',
-    minHeight: 46,
+    minHeight: 48,
     maxHeight: 112,
   },
   sendButton: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.22)',
-    shadowColor: '#A855F7',
-    shadowOpacity: 0.5,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 5 },
-    elevation: 8,
+    backgroundColor: NexosTheme.primary,
   },
   sendPressed: {
-    opacity: 0.85,
+    opacity: 0.88,
   },
   sendDisabled: {
     opacity: 0.45,
   },
   disclaimer: {
-    color: MouhTheme.mutedDim,
-    fontFamily: MouhFonts.regular,
-    fontSize: 10,
+    color: NexosTheme.onSurfaceVariant,
+    fontFamily: NexosFonts.medium,
+    fontSize: 12,
+    lineHeight: 16,
+    letterSpacing: 0.2,
     textAlign: 'center',
-    marginHorizontal: 20,
-    paddingBottom: 8,
-    lineHeight: 15,
   },
 });

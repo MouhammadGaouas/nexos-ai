@@ -8,17 +8,18 @@
     "scheme": "nexosai",
     "userInterfaceStyle": "dark",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/images/icon.png",
+      "infoPlist": {}
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0A0512",
+        "backgroundColor": "#0C0B11",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "windowSoftInputMode": "adjustResize"
+      "softwareKeyboardLayoutMode": "resize",
+      "package": "com.anonymous.nexosai"
     },
     "web": {
       "output": "single",
@@ -28,16 +29,23 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0A0512",
+          "backgroundColor": "#0D0E14",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-localization",
+      "expo-sqlite"
     ],
     "experiments": {
       "reactCompiler": true
     },
-    "backgroundColor": "#0A0512"
+    "backgroundColor": "#0D0E14",
+    "extra": {
+      "eas": {
+        "projectId": "a277b2b6-c68f-4ef9-a39b-3046df90d740"
+      }
+    }
   }
 }

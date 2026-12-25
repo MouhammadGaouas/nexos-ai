@@ -1,21 +1,35 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-native';
 
+import { AppText } from '@/components/ui/AppText';
 import { Input } from '@/components/ui/Input';
-import { MouhFonts, MouhTheme } from '@/constants/mouh-theme';
+import { NexosFonts, NexosTheme } from '@/constants/nexos-theme';
+import { useLanguage } from '@/i18n/LanguageProvider';
 import {
   OPENROUTER_KEYS_URL,
   isValidOpenRouterKey,
   normalizeApiKey,
 } from '@/services/ai/aiClient';
+import {
+  GEMINI_KEYS_URL,
+  isValidGeminiKey,
+} from '@/services/ai/geminiClient';
+import { type AiProvider } from '@/types';
 
 type ApiKeyPanelProps = {
   onSave: (key: string) => Promise<void>;
   onCancel?: () => void;
+  provider?: AiProvider;
 };
 
-export function ApiKeyPanel({ onSave, onCancel }: ApiKeyPanelProps) {
+export function ApiKeyPanel({
+  onSave,
+  onCancel,
+  provider = 'openrouter',
+}: ApiKeyPanelProps) {
+  const { t } = useLanguage();
+  const isGemini = provider === 'gemini';
   const [draft, setDraft] = useState('');
   const [visible, setVisible] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -23,8 +37,9 @@ export function ApiKeyPanel({ onSave, onCancel }: ApiKeyPanelProps) {
 
   const handleSave = async () => {
     const key = normalizeApiKey(draft);
-    if (!isValidOpenRouterKey(key)) {
-      setError('Enter a valid OpenRouter API key. It should start with "sk-or-v1-".');
+    const valid = isGemini ? isValidGeminiKey(key) : isValidOpenRouterKey(key);
+    if (!valid) {
+      setError(t(isGemini ? 'apiKey.geminiValidationError' : 'apiKey.validationError'));
       return;
     }
 
@@ -35,7 +50,7 @@ export function ApiKeyPanel({ onSave, onCancel }: ApiKeyPanelProps) {
       setDraft('');
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : 'Couldn\u2019t save your API key. Please try again.'
+        err instanceof Error ? err.message : t('apiKey.saveError')
       );
     } finally {
       setSaving(false);
@@ -43,20 +58,26 @@ export function ApiKeyPanel({ onSave, onCancel }: ApiKeyPanelProps) {
   };
 
   const openKeysPage = () => {
-    Linking.openURL(OPENROUTER_KEYS_URL).catch(() => {});
+    Linking.openURL(isGemini ? GEMINI_KEYS_URL : OPENROUTER_KEYS_URL).catch(() => {});
   };
 
   return (
     <View testID="api-key-panel" style={styles.card}>
       <View style={styles.headerRow}>
         <View style={styles.iconBadge}>
-          <Ionicons name="key-outline" size={18} color={MouhTheme.violetSoft} />
+          <MaterialIcons name="key" size={18} color={NexosTheme.primary} />
         </View>
         <View style={styles.headerText}>
-          <Text style={styles.title}>{onCancel ? 'Update API key' : 'Connect OpenRouter'}</Text>
-          <Text style={styles.subtitle}>
-            Paste your own OpenRouter API key to chat with Mouh AI on free models.
-          </Text>
+          <AppText style={[styles.title, onCancel ? styles.titleUpdate : null]}>
+            {onCancel
+              ? t('apiKey.updateTitle')
+              : isGemini
+                ? t('apiKey.connectGeminiTitle')
+                : t('apiKey.connectTitle')}
+          </AppText>
+          <AppText style={styles.subtitle}>
+            {t(isGemini ? 'apiKey.geminiSubtitle' : 'apiKey.subtitle')}
+          </AppText>
         </View>
       </View>
 
@@ -64,9 +85,12 @@ export function ApiKeyPanel({ onSave, onCancel }: ApiKeyPanelProps) {
         testID="api-key-keys-link"
         accessibilityRole="link"
         onPress={openKeysPage}
+        hitSlop={8}
         style={({ pressed }) => [styles.linkRow, pressed && styles.pressed]}>
-        <Text style={styles.linkText}>Get a key at openrouter.ai/keys</Text>
-        <Ionicons name="open-outline" size={14} color={MouhTheme.violetSoft} />
+        <AppText style={styles.linkText}>
+          {t(isGemini ? 'apiKey.geminiKeyLink' : 'apiKey.getKeyLink')}
+        </AppText>
+        <MaterialIcons name="open-in-new" size={14} color={NexosTheme.primary} />
       </Pressable>
 
       <View style={styles.inputRow}>
@@ -77,51 +101,54 @@ export function ApiKeyPanel({ onSave, onCancel }: ApiKeyPanelProps) {
             setDraft(text);
             if (error) setError(null);
           }}
-          placeholder="sk-or-v1-..."
+          placeholder={isGemini ? t('apiKey.geminiPlaceholder') : 'sk-or-v1-...'}
           secureTextEntry={!visible}
           autoCapitalize="none"
           autoCorrect={false}
           spellCheck={false}
           autoComplete="off"
           editable={!saving}
-          accessibilityLabel="OpenRouter API key"
+          accessibilityLabel={t(isGemini ? 'apiKey.geminiInputA11y' : 'apiKey.inputA11y')}
           style={styles.input}
         />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={visible ? 'Hide API key' : 'Show API key'}
+          accessibilityLabel={
+            visible ? t('apiKey.hideKeyA11y') : t('apiKey.showKeyA11y')
+          }
           onPress={() => setVisible(value => !value)}
-          style={styles.eyeButton}>
-          <Ionicons
-            name={visible ? 'eye-off-outline' : 'eye-outline'}
-            size={19}
-            color={MouhTheme.muted}
+          hitSlop={6}
+          style={({ pressed }) => [styles.eyeButton, pressed && styles.pressed]}>
+          <MaterialIcons
+            name={visible ? 'visibility-off' : 'visibility'}
+            size={20}
+            color={NexosTheme.onSurfaceVariant}
           />
         </Pressable>
       </View>
 
       {error ? (
-        <Text testID="api-key-error" accessibilityRole="alert" style={styles.errorText}>
+        <AppText testID="api-key-error" accessibilityRole="alert" style={styles.errorText}>
           {error}
-        </Text>
+        </AppText>
       ) : null}
 
       <View style={styles.actions}>
         <Pressable
           testID="api-key-save"
           accessibilityRole="button"
-          accessibilityState={{ disabled: saving, busy: saving }}
+          accessibilityState={{ disabled: saving || draft.trim().length === 0, busy: saving }}
           disabled={saving || draft.trim().length === 0}
           onPress={handleSave}
           style={({ pressed }) => [
             styles.primaryButton,
-            (saving || draft.trim().length === 0) && styles.primaryDisabled,
-            pressed && styles.pressed,
+            (saving || draft.trim().length === 0) && styles.disabled,
+            pressed && !saving && draft.trim().length > 0 && styles.pressed,
           ]}>
           {saving ? (
-            <ActivityIndicator size="small" color={MouhTheme.text} />
+            <ActivityIndicator size="small" color={NexosTheme.onPrimary} />
           ) : (
-            <Text style={styles.primaryText}>Save key</Text>
+            <AppText style={styles.primaryText}>{t('apiKey.save')}</AppText>
           )}
         </Pressable>
 
@@ -129,19 +156,24 @@ export function ApiKeyPanel({ onSave, onCancel }: ApiKeyPanelProps) {
           <Pressable
             testID="api-key-cancel"
             accessibilityRole="button"
+            accessibilityState={{ disabled: saving }}
             disabled={saving}
             onPress={onCancel}
-            style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}>
-            <Text style={styles.secondaryText}>Cancel</Text>
+            style={({ pressed }) => [
+              styles.secondaryButton,
+              saving && styles.disabled,
+              pressed && !saving && styles.pressed,
+            ]}>
+            <AppText style={styles.secondaryText}>{t('common.cancel')}</AppText>
           </Pressable>
         ) : null}
       </View>
 
       <View style={styles.noteRow}>
-        <Ionicons name="shield-checkmark-outline" size={13} color={MouhTheme.mutedDim} />
-        <Text style={styles.noteText}>
-          Stored securely on this device only. Requests go directly to OpenRouter.
-        </Text>
+        <MaterialIcons name="verified-user" size={14} color={NexosTheme.onSurfaceVariant} />
+        <AppText style={styles.noteText}>
+          {t(isGemini ? 'apiKey.geminiNote' : 'apiKey.note')}
+        </AppText>
       </View>
     </View>
   );
@@ -149,114 +181,134 @@ export function ApiKeyPanel({ onSave, onCancel }: ApiKeyPanelProps) {
 
 const styles = StyleSheet.create({
   card: {
-    marginHorizontal: 20,
-    marginBottom: 14,
     padding: 16,
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: MouhTheme.line,
-    backgroundColor: 'rgba(18, 11, 30, 0.78)',
+    borderColor: NexosTheme.outlineVariant,
+    backgroundColor: NexosTheme.surfaceContainer,
     gap: 12,
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 11,
+    gap: 12,
   },
   iconBadge: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(139, 92, 246, 0.16)',
-    borderWidth: 1,
-    borderColor: 'rgba(196, 181, 253, 0.22)',
+    backgroundColor: NexosTheme.primaryContainer,
   },
   headerText: {
     flex: 1,
+    minWidth: 0,
   },
   title: {
-    color: MouhTheme.text,
-    fontFamily: MouhFonts.bold,
-    fontSize: 15,
+    color: NexosTheme.onSurface,
+    fontFamily: NexosFonts.display,
+    fontSize: 14,
+    lineHeight: 20,
+    letterSpacing: 0.1,
+  },
+  titleUpdate: {
+    fontSize: 16,
+    lineHeight: 24,
   },
   subtitle: {
-    marginTop: 2,
-    color: MouhTheme.muted,
-    fontFamily: MouhFonts.regular,
-    fontSize: 11.5,
+    color: NexosTheme.onSurfaceVariant,
+    fontFamily: NexosFonts.body,
+    fontSize: 12,
     lineHeight: 16,
+    letterSpacing: 0.2,
   },
   linkRow: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 6,
     paddingVertical: 2,
   },
   linkText: {
-    color: MouhTheme.violetSoft,
-    fontFamily: MouhFonts.semibold,
+    color: NexosTheme.primary,
+    fontFamily: NexosFonts.medium,
     fontSize: 12,
+    lineHeight: 16,
+    letterSpacing: 0.2,
   },
   inputRow: {
     justifyContent: 'center',
   },
   input: {
-    paddingRight: 46,
+    minHeight: 44,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    paddingEnd: 44,
+    borderRadius: 16,
+    backgroundColor: NexosTheme.surfaceLow,
+    fontFamily: NexosFonts.mono,
+    fontSize: 13,
+    lineHeight: 20,
+    textAlign: 'left',
+    writingDirection: 'ltr',
+    letterSpacing: 0,
   },
   eyeButton: {
     position: 'absolute',
-    right: 6,
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    end: 4,
+    top: 2,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
   errorText: {
-    color: '#FCA5A5',
-    fontFamily: MouhFonts.medium,
-    fontSize: 11.5,
+    color: NexosTheme.error,
+    fontFamily: NexosFonts.medium,
+    fontSize: 12,
     lineHeight: 16,
+    letterSpacing: 0.2,
   },
   actions: {
     flexDirection: 'row',
-    gap: 10,
+    gap: 8,
   },
   primaryButton: {
     flex: 1,
     height: 44,
-    borderRadius: 22,
+    borderRadius: 9999,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#7C3AED',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.18)',
-  },
-  primaryDisabled: {
-    opacity: 0.45,
+    backgroundColor: NexosTheme.primary,
   },
   primaryText: {
-    color: MouhTheme.text,
-    fontFamily: MouhFonts.bold,
+    color: NexosTheme.onPrimary,
+    fontFamily: NexosFonts.semibold,
     fontSize: 14,
+    lineHeight: 20,
+    letterSpacing: 0.1,
   },
   secondaryButton: {
     height: 44,
-    paddingHorizontal: 18,
-    borderRadius: 22,
+    paddingHorizontal: 16,
+    borderRadius: 9999,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: MouhTheme.lineStrong,
-    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+    borderColor: NexosTheme.outlineVariant,
+    backgroundColor: NexosTheme.surfaceHigh,
   },
   secondaryText: {
-    color: MouhTheme.muted,
-    fontFamily: MouhFonts.semibold,
-    fontSize: 13,
+    color: NexosTheme.onSurfaceVariant,
+    fontFamily: NexosFonts.medium,
+    fontSize: 12,
+    lineHeight: 16,
+    letterSpacing: 0.2,
+  },
+  disabled: {
+    opacity: 0.45,
   },
   pressed: {
     opacity: 0.82,
@@ -268,9 +320,9 @@ const styles = StyleSheet.create({
   },
   noteText: {
     flex: 1,
-    color: MouhTheme.mutedDim,
-    fontFamily: MouhFonts.regular,
-    fontSize: 10.5,
-    lineHeight: 15,
+    color: NexosTheme.onSurfaceVariant,
+    fontFamily: NexosFonts.body,
+    fontSize: 12,
+    lineHeight: 17,
   },
 });

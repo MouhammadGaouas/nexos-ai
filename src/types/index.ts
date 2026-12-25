@@ -1,15 +1,4 @@
-export type Task = {
-  id: string;
-  title: string;
-  done: boolean;
-  createdAt: string;
-};
-
-export type Goal = {
-  id: string;
-  title: string;
-  progress: number;
-};
+export type AiProvider = 'openrouter' | 'gemini';
 
 export type Memory = {
   id: string;
@@ -20,13 +9,22 @@ export type ChatMessage = {
   id: string;
   role: 'user' | 'assistant';
   text: string;
+  createdAt: string;
 };
 
-export type TabName = 'Home' | 'Chat' | 'Tasks' | 'Goals' | 'Memory' | 'Settings';
+export type Conversation = {
+  id: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ConversationSummary = Conversation & {
+  preview: string;
+};
+
+export type TabName = 'Home' | 'Chat' | 'Memory' | 'Settings';
 
 export type StorageData = {
-  tasks: Task[];
-  goals: Goal[];
   memories: Memory[];
-  messages: ChatMessage[];
 };

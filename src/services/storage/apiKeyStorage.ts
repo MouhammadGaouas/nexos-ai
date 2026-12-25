@@ -1,23 +1,28 @@
 import * as SecureStore from 'expo-secure-store';
 
-const API_KEY_ITEM = 'mouh-ai-openrouter-key';
+import { type AiProvider } from '@/types';
+
+const API_KEY_ITEMS: Record<AiProvider, string> = {
+  openrouter: 'mouh-ai-openrouter-key',
+  gemini: 'mouh-ai-gemini-key',
+};
 
 export const apiKeyStorage = {
-  async get(): Promise<string | null> {
+  async get(provider: AiProvider = 'openrouter'): Promise<string | null> {
     try {
-      return await SecureStore.getItemAsync(API_KEY_ITEM);
+      return await SecureStore.getItemAsync(API_KEY_ITEMS[provider]);
     } catch {
       return null;
     }
   },
 
-  async set(value: string): Promise<void> {
-    await SecureStore.setItemAsync(API_KEY_ITEM, value);
+  async set(value: string, provider: AiProvider = 'openrouter'): Promise<void> {
+    await SecureStore.setItemAsync(API_KEY_ITEMS[provider], value);
   },
 
-  async remove(): Promise<void> {
+  async remove(provider: AiProvider = 'openrouter'): Promise<void> {
     try {
-      await SecureStore.deleteItemAsync(API_KEY_ITEM);
+      await SecureStore.deleteItemAsync(API_KEY_ITEMS[provider]);
     } catch {
       // Treat a failed delete as already removed; the key can be replaced on next save.
     }
