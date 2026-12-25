@@ -1,60 +1,112 @@
-# Welcome to your Expo app 👋
+![Nexos AI banner](assets/images/nexos-ai-banner.png)
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+# Nexos AI
 
-## Get started
+[![Expo SDK](https://img.shields.io/badge/Expo-SDK%2058-000020?logo=expo&logoColor=white)](https://docs.expo.dev/versions/v58.0.0/)
+[![React Native](https://img.shields.io/badge/React%20Native-0.88-61DAFB?logo=react&logoColor=black)](https://reactnative.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-1. Install dependencies
+A private, on-device AI companion built with Expo and React Native. Bring your own
+OpenRouter or Google Gemini API key, chat with any supported model, and keep your
+memories and conversations on your device — no backend, no accounts, no bundled keys.
 
-   ```bash
-   npm install
-   ```
+## Features
 
-2. Start the app
+- **Bring your own key (BYOK)** — connect OpenRouter or Google Gemini from Settings.
+  Keys are stored in `expo-secure-store` (Keychain / Android Keystore), never in SQLite.
+- **Free model picker** — switch between live free OpenRouter models or Gemini chat
+  models from Settings or the model pill above the chat composer.
+- **Persistent chat history** — multiple conversations saved in on-device SQLite,
+  with auto-generated titles, last-message previews, and a history bottom sheet.
+- **On-device memories** — save personal memories that are added to the chat context
+  so the assistant knows you across conversations.
+- **Rich Markdown replies** — GitHub-flavored Markdown with syntax-highlighted code
+  blocks, language labels, and copy buttons.
+- **English & العربية** — full localization with RTL layout, Arabic fonts, and a
+  manual language toggle persisted across launches.
+- **Rate-limit aware** — clear messaging and automatic backoff for provider limits
+  and daily free-tier caps.
+- **Dark, flat, navy/indigo UI** — consistent theme tokens, custom fonts, and
+  cross-platform layout for iOS, Android, and web.
 
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Quick start
 
 ```bash
-npm run reset-project
+git clone <your-fork-or-repo-url>
+cd nexos-ai
+npm install
+npx expo start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+From the Expo CLI you can open the app in Expo Go, an Android emulator, an iOS
+simulator, or the browser (`w`).
 
-### Other setup steps
+### Connect an AI provider
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+1. Open the **Settings** tab and choose **OpenRouter** or **Gemini**.
+2. Paste an API key:
+   - **OpenRouter** — create one at [openrouter.ai/keys](https://openrouter.ai/keys).
+   - **Gemini** — create one at [aistudio.google.com/apikey](https://aistudio.google.com/apikey).
+3. Optionally choose a model under **Chat model** or from the Chat composer pill.
+4. Start chatting.
 
-## Learn more
+No API key ships with the app, and no backend or build-time environment variables
+are required.
 
-To learn more about developing your project with Expo, look at the following resources:
+## Tech stack
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+| Layer | Tools |
+|---|---|
+| Framework | Expo SDK 58, React Native 0.88, React 19, TypeScript 6 |
+| Storage | `expo-sqlite` (memories, conversations, messages), `expo-secure-store` (API keys), `AsyncStorage` (settings) |
+| AI providers | OpenRouter Chat Completions API, Google Gemini `generateContent` API |
+| Rendering | `react-native-marked`, `highlight.js`, `react-native-svg` |
+| Fonts & icons | Crimson Pro, Commissioner, Spline Sans Mono, Noto Naskh/Sans Arabic, MaterialIcons |
+| Tooling | ESLint (Expo config), EAS Build/Update |
 
-## Join the community
+## Project structure
 
-Join our community of developers creating universal apps.
+```text
+src/
+├── components/       # Shared UI (AppText, Input, PageHeader, TabBar, …)
+├── features/         # Feature modules: dashboard, chat, memory, settings, setup
+├── constants/        # Theme tokens and default seed data
+├── i18n/             # English/Arabic translations and LanguageProvider
+├── services/         # AI clients, model catalog, SQLite and key storage
+├── types/            # Shared TypeScript types
+└── utils/            # Small helpers
+docs/                 # Detailed architecture docs and task specs
+screens/              # Static UI mockups
+```
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
-# nexos-ai
-# nexos-ai
-# nexos-ai
-# nexos-ai
+App entry point: `App.tsx`, which manages tab navigation and global state.
+
+## Scripts
+
+| Script | Command | Description |
+|---|---|---|
+| `start` | `expo start` | Start the Expo dev server |
+| `android` | `expo run:android` | Build and run on Android |
+| `ios` | `expo run:ios` | Build and run on iOS |
+| `web` | `expo start --web` | Open in the browser |
+| `lint` | `expo lint` | Run ESLint |
+
+Type-check with `npx tsc --noEmit`.
+
+## Documentation
+
+- [`docs/README.md`](docs/README.md) — architecture, provider setup, troubleshooting,
+  SQLite schema, localization, and storage details.
+- [`AGENTS.md`](AGENTS.md) — project conventions and contribution rules.
+- [`docs/tasks/`](docs/tasks/) and [`docs/finished-tasks/`](docs/finished-tasks/) — task specs.
+
+## Contributing
+
+1. Follow the conventions in [`AGENTS.md`](AGENTS.md).
+2. Run `npm run lint` and `npx tsc --noEmit` before opening a pull request.
+3. Keep feature code in `src/features/<feature>/` and shared UI in `src/components/ui/`.
+
+## License
+
+[MIT](LICENSE)
