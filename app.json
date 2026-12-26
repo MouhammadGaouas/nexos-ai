@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "nexos-ai",
+    "name": "Nexos AI",
     "slug": "nexos-ai",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -9,6 +9,7 @@
     "userInterfaceStyle": "dark",
     "ios": {
       "icon": "./assets/images/icon.png",
+      "bundleIdentifier": "com.mouhammadgaouas.nexosai",
       "infoPlist": {}
     },
     "android": {
@@ -19,7 +20,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "softwareKeyboardLayoutMode": "resize",
-      "package": "com.anonymous.nexosai"
+      "package": "com.mouhammadgaouas.nexosai"
     },
     "web": {
       "output": "single",

@@ -33,7 +33,7 @@ memories and conversations on your device — no backend, no accounts, no bundle
 ## Quick start
 
 ```bash
-git clone <your-fork-or-repo-url>
+git clone https://github.com/MouhammadGaouas/nexos-ai.git
 cd nexos-ai
 npm install
 npx expo start
